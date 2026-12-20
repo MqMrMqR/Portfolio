@@ -1,8 +1,8 @@
-import { enter } from './page-motion.js?v=09407c74da9a';
-import { isLocalPreview } from './preview-mode.js?v=09407c74da9a';
-import { deviceSessionsAvailable, hasRememberedHint, rememberDevice, rememberedOwnerClient } from './device-client.js?v=09407c74da9a';
-import { allowTabSession, hasTabSession, isOwner, mailboxClient, ownerEmail, sessionStorageKey } from './mail-access.js?v=09407c74da9a';
-import { signInGuest } from './connect.js?v=09407c74da9a';
+import { enter } from './page-motion.js?v=6ff99ae37c81';
+import { isLocalPreview } from './preview-mode.js?v=6ff99ae37c81';
+import { deviceSessionsAvailable, hasRememberedHint, rememberDevice, rememberedOwnerClient } from './device-client.js?v=6ff99ae37c81';
+import { allowTabSession, hasTabSession, isOwner, mailboxClient, ownerEmail, sessionStorageKey } from './mail-access.js?v=6ff99ae37c81';
+import { signInGuest } from './connect.js?v=6ff99ae37c81';
 
 if (window.self !== window.top) throw new Error('Open MqR directly to sign in.');
 
@@ -59,8 +59,12 @@ function setBusy(active) {
   for (const id of ['#close-access', '#unlock', '#verify', '#enroll']) $(id).disabled = active;
 }
 
+function inboxDestination() {
+  return 'inbox.html' + (/^#message=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(location.hash) ? location.hash : '');
+}
+
 function destination() {
-  return editor ? 'editor.html' : 'inbox.html';
+  return editor ? 'editor.html' : inboxDestination();
 }
 
 function enterPreview() {
@@ -91,7 +95,7 @@ async function cancelPendingLogin() {
 
 async function openPrivate(forEditor) {
   if (dialog.open || busy) return;
-  const next = forEditor ? 'editor.html' : 'inbox.html';
+  const next = forEditor ? 'editor.html' : inboxDestination();
   if (!isLocalPreview && (hasRememberedHint() || hasTabSession())) {
     location.assign(next);
     return;

@@ -1,10 +1,10 @@
-import { workspace, conversation, bindSwipe, gallery } from './mail-workspace.js?v=09407c74da9a';
-import { decorate } from './ui-icons.js?v=09407c74da9a';
-import { request as ownerRequest } from './connect.js?v=09407c74da9a';
-import { attachmentImageType, renderMessageBody } from './mail-format.js?v=09407c74da9a';
-import { richComposer } from './mail-compose.js?v=09407c74da9a';
-import { openDrafts } from './mail-drafts.js?v=09407c74da9a';
-import { gmailMailQuery, hasMailSearch, matchesMailSearch, parseMailSearch } from './mail-search.js?v=09407c74da9a';
+import { workspace, conversation, bindSwipe, gallery } from './mail-workspace.js?v=6ff99ae37c81';
+import { decorate } from './ui-icons.js?v=6ff99ae37c81';
+import { request as ownerRequest } from './connect.js?v=6ff99ae37c81';
+import { attachmentImageType, renderMessageBody } from './mail-format.js?v=6ff99ae37c81';
+import { richComposer } from './mail-compose.js?v=6ff99ae37c81';
+import { openDrafts } from './mail-drafts.js?v=6ff99ae37c81';
+import { gmailMailQuery, hasMailSearch, matchesMailSearch, parseMailSearch } from './mail-search.js?v=6ff99ae37c81';
 
 /* Gmail tokens stay in memory and never pass through the site backend. */
 export function initializeInbox(siteBackend) {
@@ -13,7 +13,8 @@ export function initializeInbox(siteBackend) {
  const $=s=>document.querySelector(s), {header,resolveParts,mime,b64bytes}=MailCore;
  const mailbox = $('#mailbox');
  const preview = mailbox.dataset.preview === 'true';
-  let previewOpened = false, lastMessageButton = null, disposed = false;
+ let notificationId = /^#message=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(location.hash)?.[1];
+ let previewOpened = false, lastMessageButton = null, disposed = false;
  const onMobile = matchMedia('(max-width: 760px)');
  const sidebar = $('.mail-sidebar');
  const drawer = $('#mobile-mailboxes');
@@ -53,7 +54,11 @@ export function initializeInbox(siteBackend) {
   readerMedia = null;
   showList();
   lastMessageButton = null;
-  $('#reader').replaceChildren(text('p', 'Select a message to read it.', 'mail-empty'));
+  const empty = $('#empty-reader').content.cloneNode(true);
+  empty.querySelector('[data-empty-action="search"]').onclick = () => $('#search').focus();
+  empty.querySelector('[data-empty-action="compose"]').onclick = () => $('#compose').click();
+  $('#reader').replaceChildren(empty);
+  $('.reader-pane').scrollTop = 0;
  };
  $('#back-to-list').onclick = () => { showList(); lastMessageButton?.focus(); };
  const folders={INBOX:'Inbox',ALL:'All Mail',STARRED:'Starred',SENT:'Sent',LOCAL_DRAFTS:'Drafts',DRAFT:'Gmail drafts',SPAM:'Junk',TRASH:'Trash'};
@@ -429,7 +434,13 @@ export function initializeInbox(siteBackend) {
     status(draftSearchFailed ? 'Saved drafts could not be searched.' : request.partial ? 'Some Gmail messages could not load. Refresh to retry.'
      : rows.length ? '' : append ? 'No more messages.' : searching ? 'No messages match these filters.'
     : targetFolder === 'LOCAL_DRAFTS' ? 'No drafts on this device.' : 'No messages in this mailbox.');
-   if (preview && !previewOpened) {
+   if (notificationId && key === 'domain' && targetFolder === 'INBOX' && !searching && !append) {
+    const id = notificationId;
+    notificationId = undefined;
+    previewOpened = true;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    read(rows.find(row => row.id === id) || { id });
+   } else if (preview && !previewOpened) {
     previewOpened = true;
     if (rows.length && targetFolder !== 'LOCAL_DRAFTS' && matchMedia('(min-width: 761px)').matches) read(rows[0], $('#messages .message-row'));
    }
@@ -693,6 +704,10 @@ export function initializeInbox(siteBackend) {
    const { full, content } = await messageContent(key, message.id);
    if (!active()) return;
 
+   if (key === 'domain' && message.from === undefined) {
+    message = { ...message, from:full.sender, to:full.recipients?.join(', '), subject:full.subject,
+      date:full.created_at, unread:full.unread, starred:full.starred };
+   }
    button = [...$('#messages').querySelectorAll('.message-row')].find(row => row.dataset.id === message.id) || button;
    document.querySelectorAll('.message-row').forEach(row => {
     row.classList.toggle('selected', row === button);

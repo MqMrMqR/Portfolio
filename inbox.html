@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#141414">
   <title>Inbox · MqR</title>
   <link rel="preconnect" href="https://ebufvcuxcypoxwbvcbjg.supabase.co" crossorigin>
-  <link rel="stylesheet" href="inbox.css?v=09407c74da9a">
-  <link rel="stylesheet" href="mail-workspace.css?v=09407c74da9a">
+  <link rel="stylesheet" href="inbox.css?v=6ff99ae37c81">
+  <link rel="stylesheet" href="mail-workspace.css?v=6ff99ae37c81">
 </head>
 <body>
   <section class="mailbox-gate" id="mailbox-gate" aria-labelledby="gate-title">
@@ -100,7 +100,20 @@
         <div id="mail-divider" tabindex="0" role="separator" aria-label="Message list width" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="57" aria-valuenow="36"></div>
         <div class="reader-pane">
           <button id="back-to-list" type="button">Back to messages</button>
-          <article class="message-reader" id="reader"><p class="mail-empty">Select a message to read it.</p></article>
+          <article class="message-reader" id="reader"></article>
+          <template id="empty-reader">
+            <div class="reader-welcome">
+              <svg viewBox="0 0 100 78" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" aria-hidden="true">
+                <path d="M19 33 50 10l31 23v33H19z" fill="var(--os-panel)"/>
+                <path d="M26 38V20h48v18L50 54z" fill="var(--os-bg)"/>
+                <path d="M35 29h21m-21 6h30m-30 6h14" stroke="var(--os-muted)"/>
+                <path d="m19 33 31 21 31-21M19 66l24-17m14 0 24 17"/>
+                <path d="M84 9v12m-6-6h12M11 25h6m-3-3v6" stroke="var(--yellow)"/>
+              </svg>
+              <h2>Select a message</h2>
+              <div><button type="button" data-empty-action="search">Search mail</button><span aria-hidden="true">·</span><button type="button" data-empty-action="compose">New message</button></div>
+            </div>
+          </template>
         </div>
       </div>
     </main>
@@ -171,8 +184,8 @@
       <nav id="image-control" aria-label="Image navigation"><button id="prev-img" aria-label="Previous image">←</button><span aria-live="polite"></span><button id="next-img" aria-label="Next image">→</button></nav>
     </dialog>
   </div>
-  <script src="inbox-config.js?v=09407c74da9a"></script>
-  <script src="mail-core.js?v=09407c74da9a"></script>
-  <script type="module" src="private-inbox.js?v=09407c74da9a"></script>
+  <script src="inbox-config.js?v=6ff99ae37c81"></script>
+  <script src="mail-core.js?v=6ff99ae37c81"></script>
+  <script type="module" src="private-inbox.js?v=6ff99ae37c81"></script>
 </body>
 </html>

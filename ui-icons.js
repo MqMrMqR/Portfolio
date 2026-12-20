@@ -1,5 +1,4 @@
 const paths = {
-  temp:'M9 3h6m-5 0v7L4 20q-.3 1 1 1h14q1.3 0 1-1l-6-10V3M8 14h8',
   operations:'M3 4h18v14H3zM8 21h8M12 18v3M5 11h4l2-4 3 7 1-3h4',
   more:'M4 12h.01m7.99 0h.01m7.99 0h.01',
   overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',

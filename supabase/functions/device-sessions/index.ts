@@ -22,6 +22,7 @@ async function configuration() {
   }, material, 256);
   return {
     connectClient,
+    NOTIFIER_HASH: Deno.env.get('MQR_NOTIFY_HASH'),
     PROXY_PUBLIC_KEY: proxyKey,
     SITE_ORIGIN: siteOrigin,
     SUPABASE_URL: Deno.env.get('SUPABASE_URL')!,

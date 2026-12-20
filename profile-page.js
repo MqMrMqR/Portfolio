@@ -1,8 +1,8 @@
-import { enter, saveMotion } from './page-motion.js?v=09407c74da9a';
-import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=09407c74da9a';
-import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=09407c74da9a';
-import { bindProfileDetails } from './profile-details.js?v=09407c74da9a';
-import { cursorTrail } from './cursor-trail.js?v=09407c74da9a';
+import { enter, saveMotion } from './page-motion.js?v=6ff99ae37c81';
+import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=6ff99ae37c81';
+import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=6ff99ae37c81';
+import { bindProfileDetails } from './profile-details.js?v=6ff99ae37c81';
+import { cursorTrail } from './cursor-trail.js?v=6ff99ae37c81';
 
 const site = document.querySelector('.profile-home');
 function track(platform,action) {

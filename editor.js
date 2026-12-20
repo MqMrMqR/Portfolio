@@ -1,15 +1,15 @@
-import { enter, saveMotion } from './page-motion.js?v=09407c74da9a';
-import { createStudio } from './studio.js?v=09407c74da9a';
-import { isLocalPreview } from './preview-mode.js?v=09407c74da9a';
-import { manageTraffic } from './traffic.js?v=09407c74da9a';
-import { manageConnect } from './connect-admin.js?v=09407c74da9a';
-import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=09407c74da9a';
-import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=09407c74da9a';
-import { manageDevices } from './device-client.js?v=09407c74da9a';
-import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=09407c74da9a';
-import { bindProfileDetails } from './profile-details.js?v=09407c74da9a';
-import { cursorTrail } from './cursor-trail.js?v=09407c74da9a';
-import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=09407c74da9a';
+import { enter, saveMotion } from './page-motion.js?v=6ff99ae37c81';
+import { createStudio } from './studio.js?v=6ff99ae37c81';
+import { isLocalPreview } from './preview-mode.js?v=6ff99ae37c81';
+import { manageTraffic } from './traffic.js?v=6ff99ae37c81';
+import { manageConnect } from './connect-admin.js?v=6ff99ae37c81';
+import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=6ff99ae37c81';
+import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=6ff99ae37c81';
+import { manageDevices } from './device-client.js?v=6ff99ae37c81';
+import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=6ff99ae37c81';
+import { bindProfileDetails } from './profile-details.js?v=6ff99ae37c81';
+import { cursorTrail } from './cursor-trail.js?v=6ff99ae37c81';
+import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=6ff99ae37c81';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#profile-editor');

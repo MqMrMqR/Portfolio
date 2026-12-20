@@ -1,4 +1,5 @@
 dist/
+notifier/target/
 .openai/
 .sites-review/
 .sites-runtime/

@@ -7,12 +7,12 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin Panel · MqR</title>
   <link rel="preconnect" href="https://ebufvcuxcypoxwbvcbjg.supabase.co" crossorigin>
-  <link rel="stylesheet" href="profile.css?v=09407c74da9a">
-  <link rel="stylesheet" href="connect.css?v=09407c74da9a">
-  <link rel="stylesheet" href="studio.css?v=09407c74da9a">
-  <link rel="stylesheet" href="workspace-frame.css?v=09407c74da9a">
-  <script type="module" src="workspace-frame.js?v=09407c74da9a"></script>
-  <script type="module" src="editor.js?v=09407c74da9a"></script>
+  <link rel="stylesheet" href="profile.css?v=6ff99ae37c81">
+  <link rel="stylesheet" href="connect.css?v=6ff99ae37c81">
+  <link rel="stylesheet" href="studio.css?v=6ff99ae37c81">
+  <link rel="stylesheet" href="workspace-frame.css?v=6ff99ae37c81">
+  <script type="module" src="workspace-frame.js?v=6ff99ae37c81"></script>
+  <script type="module" src="editor.js?v=6ff99ae37c81"></script>
 </head>
 <body class="studio">
   <div class="workspace-surface">
@@ -115,6 +115,8 @@
           </details>
           <div class="appearance-layout">
             <div class="appearance-controls">
+              <label class="check-row"><input data-fx="typing" type="checkbox"> Human typing</label>
+              <label class="check-row"><input data-fx="tilt" type="checkbox"> Portrait depth</label>
               <label class="check-row"><input id="edit-ending-enabled" type="checkbox"> Show title ending</label>
               <label>Ending text <input id="edit-ending" autocomplete="off" spellcheck="false" placeholder=";"></label>
               <div class="range-row">
@@ -130,6 +132,9 @@
                 <input id="edit-handle-gap" type="range">
               </div>
               <label class="check-row"><input id="edit-trail" type="checkbox"> Enable cursor trail</label>
+              <label class="check-row"><input data-fx="ripple" type="checkbox"> Click ripple</label>
+              <label class="check-row"><input data-fx="dots" type="checkbox"> Dot grid</label>
+              <label class="check-row"><input data-fx="spotlight" type="checkbox"> Spotlight</label>
               <div id="color-groups"></div>
               <button class="connect-button" id="reset-colors" type="button">Reset colors</button>
             </div>
@@ -137,19 +142,9 @@
         </fieldset>
         <fieldset>
           <legend>Social profiles</legend>
-          <div id="edit-links"></div>
-        </fieldset>
-        <fieldset id="temp-settings" hidden>
-          <legend>Temp Settings</legend>
-          <p class="file-note">Try each effect in the preview. Save profile publishes your choices.</p>
-          <label class="check-row"><input data-fx="typing" type="checkbox"> Human typing</label>
           <label class="check-row"><input data-fx="glow" type="checkbox"> Social glow</label>
           <label class="check-row"><input data-fx="arrow" type="checkbox"> Arrow glide</label>
-          <label class="check-row"><input data-fx="tilt" type="checkbox"> Portrait depth</label>
-          <label class="check-row"><input data-fx="ripple" type="checkbox"> Click ripple</label>
-          <p class="file-note">Shared background · Home, Stealth, Admin and Downloads</p>
-          <label class="check-row"><input data-fx="dots" type="checkbox"> Dot grid</label>
-          <label class="check-row"><input data-fx="spotlight" type="checkbox"> Spotlight</label>
+          <div id="edit-links"></div>
         </fieldset>
       </form>
             <section class="appearance-preview" aria-label="Live preview">

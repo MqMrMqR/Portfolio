@@ -369,7 +369,7 @@ label.check-row input[type="checkbox"] { width: 1rem; height: 1rem; min-height: 
   transition-duration: 100ms;
 }
 :is(.profile-home, .preview-surface, .stealth, .workspace-surface) { --profile-light: radial-gradient(circle at var(--profile-x) var(--profile-y), color-mix(in srgb, var(--focus-color) 11%, transparent), transparent 260px); }
-:is(.profile-home, .preview-surface, .stealth, .workspace-surface) { --profile-dots: radial-gradient(circle, color-mix(in srgb, var(--focus-color) 31%, transparent) .75px, transparent 1px) 0 0 / 16px 16px; }
+:is(.profile-home, .preview-surface, .stealth, .workspace-surface) { --profile-dots: radial-gradient(circle, color-mix(in srgb, var(--focus-color) 31%, transparent) .91px, transparent 1.18px) 0 0 / 16px 16px; }
 
 .profile-avatar { display: block; padding: 0; background: none; border: 0; border-radius: 18px; }
 .profile-footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 0 clamp(1rem, 4vw, 3rem) 1rem; color: var(--intro-text); font: .8rem/1.5 var(--mono); }

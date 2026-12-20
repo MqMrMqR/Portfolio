@@ -1,11 +1,11 @@
-import { enter } from './page-motion.js?v=09407c74da9a';
-import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=09407c74da9a';
-import { isLocalPreview } from './preview-mode.js?v=09407c74da9a';
+import { enter } from './page-motion.js?v=6ff99ae37c81';
+import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=6ff99ae37c81';
+import { isLocalPreview } from './preview-mode.js?v=6ff99ae37c81';
 
 const mailbox = document.querySelector('#mailbox');
 const gate = document.querySelector('#mailbox-gate');
 const gateStatus = document.querySelector('#gate-status');
-const redirect = () => location.replace('index.html?access=1');
+const redirect = () => location.replace('index.html?access=1' + (/^#message=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(location.hash) ? location.hash : ''));
 let locking = false;
 let disposeInbox;
 let closingInbox;
@@ -36,9 +36,9 @@ async function unlock() {
   try {
     if (isLocalPreview && sessionStorage.getItem('mqmr-inbox-preview') !== '1') return redirect();
     const clientRequest = isLocalPreview
-      ? import('./preview-inbox.js?v=09407c74da9a').then(({ previewMailbox }) => previewMailbox())
+      ? import('./preview-inbox.js?v=6ff99ae37c81').then(({ previewMailbox }) => previewMailbox())
       : verifiedOwnerClient({ preloadInbox: true });
-    const [client, { initializeInbox }] = await Promise.all([clientRequest, import('./inbox.js?v=09407c74da9a')]);
+    const [client, { initializeInbox }] = await Promise.all([clientRequest, import('./inbox.js?v=6ff99ae37c81')]);
     if (!client) return redirect();
     if (isLocalPreview) {
       mailbox.dataset.preview = 'true';

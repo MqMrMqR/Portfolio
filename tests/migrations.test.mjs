@@ -176,6 +176,7 @@ test('fresh schema replay, owner-only writes, conflict guard and lazy attachment
     await db.exec("insert into public.profile_homepage(payload) values ('{}')");
     assert.equal((await db.query("update public.profile_homepage set payload='{\"name\":\"New\"}' where revision=1 returning revision")).rows[0].revision, 2);
     assert.equal((await db.query("update public.profile_homepage set payload='{}' where revision=1 returning revision")).rows.length, 0);
+    await assert.rejects(db.query('select * from public.mail_notifications(0)'), {code:'42501'});
     await assert.rejects(db.query('select public.mail_read($1)', [id]), { code: '42501' });
     await assert.rejects(db.query("select * from public.mail_search('ALL','{}')"), { code: '42501' });
     await assert.rejects(db.query('select * from public.site_content'), { code: '42501' });
@@ -196,6 +197,10 @@ test('fresh schema replay, owner-only writes, conflict guard and lazy attachment
     assert.equal((await db.query('select length(public.mail_draft_secret()) as size')).rows[0].size, 72);
     await db.query("insert into public.device_sessions(cookie_hash, credentials, label, expires_at) values (repeat('a',64),'sealed','Test browser',now()+interval '14 days')");
     assert.equal((await db.query('select label from public.device_sessions')).rows[0].label, 'Test browser');
+    const alerts = (await db.query('select * from public.mail_notifications(0)')).rows;
+    assert.equal(alerts[0].id,id);
+    assert.deepEqual(Object.keys(alerts[0]),['seq','id','sender','subject']);
+    assert.deepEqual((await db.query('select * from public.mail_notifications($1)',[alerts.at(-1).seq])).rows,[]);
     const detail = await db.query('select public.mail_read($1) as message', [id]);
     assert.deepEqual(detail.rows[0].message.attachments, [{ id: '1', name: 'note.txt' }]);
     const file = await db.query("select public.mail_attachment($1,'1') as data", [id]);

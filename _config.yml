@@ -4,6 +4,7 @@ exclude:
   - build-static.mjs
   - cloudflare-mail-worker.js
   - deployment
+  - notifier
   - mail-domain.ts
   - mail-ingest.ts
   - mail-schema.sql

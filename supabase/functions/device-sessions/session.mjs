@@ -238,7 +238,7 @@ async function verifiedInput(request, env, route, maxBytes) {
 }
 
 const allowedMethods = {
-  view: 'POST', social: 'POST', connect: 'POST', 'connect-admin': 'POST',
+  alerts: 'POST', view: 'POST', social: 'POST', connect: 'POST', 'connect-admin': 'POST',
   capability: 'GET', status: 'GET', devices: 'GET', remember: 'POST', revoke: 'POST',
   lock: 'POST', mail: 'POST', profile: 'POST', 'profile-settings': 'GET'
 };
@@ -252,6 +252,17 @@ async function handle(request, env, context) {
   if (request.method === 'POST' && (request.headers.get('Origin') !== env.SITE_ORIGIN ||
       (request.headers.has('Sec-Fetch-Site') && request.headers.get('Sec-Fetch-Site') !== 'same-origin'))) {
     return json({ error: 'Invalid origin.' }, 403);
+  }
+  if (route === 'alerts') {
+    const key = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+    if (!env.NOTIFIER_HASH || !key || await cookieHash(key) !== env.NOTIFIER_HASH) {
+      return json({ error: 'Unauthorized.' }, 401);
+    }
+    const { after } = await input(request, 128);
+    if (!Number.isSafeInteger(after) || after < 0) return json({ error: 'Invalid cursor.' }, 400);
+    const db = await env.connectClient();
+    const { data, error } = await db.rpc('mail_notifications', { p_after: after });
+    return error ? json({ error: 'Unavailable.' }, 503) : json({ messages: data });
   }
   if (route === 'capability') {
     if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.SUPABASE_SERVICE_ROLE_KEY) {

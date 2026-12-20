@@ -11,7 +11,12 @@
 .mail-sidebar :is(nav,#accounts) button { justify-content:flex-start; }
 .mail-sidebar nav,#accounts { grid-template-columns:minmax(0,1fr); }
 .mail-sidebar button[aria-current=true],.message-row.selected,.message-row.selected:hover { background:color-mix(in srgb,var(--purple) 11%,var(--os-bg)); }
-.message-list { background:var(--os-input); }
+.message-list { background:color-mix(in srgb,var(--os-panel) 97%,var(--os-text)); }
+.reader-pane { background:color-mix(in srgb,var(--os-bg) 56%,var(--os-panel)); }
+.mail-line { border-bottom:1px solid var(--os-border); }
+.mail-line .message-row { border-bottom:0; }
+.mail-line:has(.message-row.selected) { background:color-mix(in srgb,var(--purple) 12%,var(--os-panel)); box-shadow:inset 2px 0 var(--purple); }
+.mail-line .message-row.selected, .mail-line .message-row.selected:hover { box-shadow:none; background:transparent; }
 .message-row .message-sender { color:color-mix(in srgb,var(--sender) 66%,var(--os-text)); }
 .message-row.unread .message-sender { color:var(--sender); }
 .message-row.unread .message-sender:before { content:''; display:inline-block; width:6px; height:6px; margin-right:.45rem; border-radius:50%; background:var(--purple); vertical-align:middle; }
@@ -97,8 +102,12 @@
 #reply-template { max-width:100%; min-width:0; width:100%; text-overflow:ellipsis; font-size:.85rem; }
 #undo-send { color:var(--yellow); margin-inline-start:.5rem; }
 .mail-app mark { background:var(--yellow); color:#19171a; border-radius:2px; }
-#reader .mail-empty { text-align:center; margin:24vh auto 0; font: .93rem/1.7 var(--mono); }
-#reader .mail-empty::before { content:'{ inbox }'; display:block; font:600 1.45rem/2 var(--mono); color:var(--purple); }
+#reader:has(.reader-welcome) { width:100%; min-height:100%; display:grid; place-items:center; }
+.reader-welcome { text-align:center; color:var(--os-muted); padding-bottom:4vh; }
+.reader-welcome svg { width:5.6rem; color:var(--purple); }
+.reader-welcome h2 { margin:.55rem 0 .25rem; font:600 1.14rem/1.5 var(--mono); color:var(--os-text); }
+.reader-welcome button { color:var(--os-muted); background:none; border:0; font: .82rem var(--mono); padding:.55rem; }
+.reader-welcome button:is(:hover,:focus-visible) { color:var(--purple); text-decoration:underline; text-underline-offset:4px; }
 #messages:empty:not([aria-busy=true])::after { content:'// No messages'; display:block; font:.85rem var(--mono); color:var(--os-muted); padding:2rem; }
 @media(max-width:760px) {
  #mailbox-title { display:none; }

@@ -414,3 +414,20 @@ test('the proxy requires recent homepage visits, limits sources and signs reques
   assert.equal((await proxy.fetch(req('view',{},cookie),bindings)).status,429);
   assert.equal(writes,1);
 });
+
+test('the Windows feed needs its own credential and returns only new headers',async()=>{
+  const key='a'.repeat(64);
+  const config={...env,NOTIFIER_HASH:Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))).toString('hex'),
+    connectClient:async()=>({rpc:async(name,args)=>{
+      assert.equal(name,'mail_notifications');
+      assert.deepEqual(args,{p_after:2});
+      return {data:[]};
+    }})};
+  const poll=(token,after)=>worker.fetch(new Request(env.SITE_ORIGIN+'/api/device-session/alerts',{
+    method:'POST',headers:{Origin:env.SITE_ORIGIN,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({after})
+  }),config);
+  assert.equal((await poll('b'.repeat(64),2)).status,401);
+  assert.equal((await poll(key,-1)).status,400);
+  assert.deepEqual(await (await poll(key,2)).json(),{messages:[]});
+});

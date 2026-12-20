@@ -1,9 +1,9 @@
-import { mailUsage } from './mail-usage.js?v=09407c74da9a';
-import { enter } from './page-motion.js?v=09407c74da9a';
-import { decorate } from './ui-icons.js?v=09407c74da9a';
-import { request } from './connect.js?v=09407c74da9a';
+import { mailUsage } from './mail-usage.js?v=6ff99ae37c81';
+import { enter } from './page-motion.js?v=6ff99ae37c81';
+import { decorate } from './ui-icons.js?v=6ff99ae37c81';
+import { request } from './connect.js?v=6ff99ae37c81';
 
-const sections = { overview:'Overview', appearance:'Appearance', temp:'Temp Settings', social:'Social accounts',
+const sections = { overview:'Overview', appearance:'Appearance', social:'Social accounts',
   analytics:'Analytics', mailbox:'Mail usage', files:'Connect', activity:'Activity log', operations:'Service status', security:'Security' };
 const $ = selector => document.querySelector(selector);
 const nav = $('#studio-nav');
@@ -66,7 +66,7 @@ export function createStudio({ read, apply, canEdit, mark }) {
   decorate(undo,'undo','Undo',true);
   decorate(redo,'redo','Redo',true);
   document.addEventListener('keydown', event => {
-    if (!['appearance','social','temp'].includes(section) || !(event.ctrlKey || event.metaKey)) return;
+    if (!['appearance','social'].includes(section) || !(event.ctrlKey || event.metaKey)) return;
     if (event.key.toLowerCase() === 's') {
       event.preventDefault();
       if (!$('#save-profile').disabled) form.requestSubmit();
@@ -112,8 +112,7 @@ export function createStudio({ read, apply, canEdit, mark }) {
     document.body.dataset.section = key;
     $('.studio-top h1').textContent = sections[key];
     for (const item of nav.querySelectorAll('[data-go]')) item.setAttribute('aria-current', item.dataset.go===key?'page':'false');
-    const editing = key==='appearance' || key==='social' || key==='temp';
-    $('#temp-settings').hidden = key!=='temp';
+    const editing = key==='appearance' || key==='social';
     $('#studio-form').hidden = $('.edit-actions').hidden = !editing;
     identity.hidden = appearance.hidden = key!=='appearance';
     links.hidden = key!=='social';
@@ -226,7 +225,7 @@ export function createStudio({ read, apply, canEdit, mark }) {
     const items=Object.entries(sections).map(([id,name])=>[name,()=>go(id)]);
     items.push(['Compare changes',compare],['Undo',()=>undo.click()],['Redo',()=>redo.click()],
       ['Lock Admin',()=>$('#lock-editor').click()],['Refresh activity',()=>{go('activity');}]);
-    for (const [container,dest] of [[identity,'appearance'],[appearance,'appearance'],[links,'social'],[$('#temp-settings'),'temp'],[$('#mail-usage'),'mailbox'],[$('#connect-panel'),'files'],[$('#traffic'),'analytics']]) {
+    for (const [container,dest] of [[identity,'appearance'],[appearance,'appearance'],[links,'social'],[$('#mail-usage'),'mailbox'],[$('#connect-panel'),'files'],[$('#traffic'),'analytics']]) {
       for (const field of container.querySelectorAll('input:not([type=hidden]),textarea,select')) {
         const name=field.labels?.[0];
         const raw=name ? [...name.childNodes].filter(n=>n.nodeType===3 || n.nodeName==='SPAN').map(n=>n.textContent.trim()).join(' ').trim() : '';
