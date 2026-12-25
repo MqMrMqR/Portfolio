@@ -66,16 +66,49 @@ async function protect(request, env, route, headers) {
   return payload;
 }
 
+// Keep the public build available when Pages cannot complete its TLS handshake.
+// Do not send cookies, credentials or application requests to the asset binding.
+async function publicSite(request, url, assets) {
+  const upstream = await fetch(request);
+  if (!assets || ![525, 526].includes(upstream.status) ||
+      !['GET', 'HEAD'].includes(request.method) || url.origin !== siteOrigin ||
+      url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) return upstream;
+
+  const path = url.pathname === '/' ? '/index.html' :
+    ['/Stealth', '/Stealth/'].includes(url.pathname) ? '/Stealth/index.html' : url.pathname;
+  const asset = new URL(siteOrigin);
+  asset.pathname = path;
+  const result = await assets.fetch(new Request(asset, { method: request.method }));
+  if (!result.ok && result.status !== 404) return upstream;
+  const response = new Response(result.body, result);
+  response.headers.set('Cache-Control', 'no-store');
+  response.headers.set('X-MqR-Source', 'static-fallback');
+  return response;
+}
+
 export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
     if (url.protocol === 'http:' && hosts.has(url.hostname)) {
       // Redirect navigation only. A credential POST over HTTP must never reach an upstream.
       if (!['GET','HEAD'].includes(request.method)) return new Response('Use HTTPS.', {status:400});
+      // HTTP-01 must reach Pages even when its existing HTTPS certificate has expired.
+      if (/^\/\.well-known\/acme-challenge\/[A-Za-z0-9_-]{22,256}$/.test(url.pathname)) {
+        const proof = await fetch(new Request(url.origin + url.pathname, {method: request.method}), {
+          redirect: 'manual', cache: 'no-store'
+        });
+        return new Response(proof.status === 200 ? proof.body : null, {
+          status: proof.status === 200 ? 200 : 404,
+          headers: {'Content-Type':'text/plain', 'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+        });
+      }
+      return Response.redirect(siteOrigin + url.pathname + url.search, 308);
+    }
+    if (url.hostname === 'www.mqmr.bio' && ['GET','HEAD'].includes(request.method)) {
       return Response.redirect(siteOrigin + url.pathname + url.search, 308);
     }
     if (!url.pathname.startsWith(prefix)) {
-      const upstream = await fetch(request);
+      const upstream = await publicSite(request, url, env.ASSETS);
       if (url.protocol !== 'https:' || !hosts.has(url.hostname)) return upstream;
       const response = new Response(upstream.body, upstream);
       response.headers.set('Strict-Transport-Security', hsts);

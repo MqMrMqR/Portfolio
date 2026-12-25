@@ -40,6 +40,48 @@ function accessToken({ expiration = now + 1200, totp = now, aal = 'aal2', sessio
 
 afterEach(() => { globalThis.fetch = originalFetch; });
 
+test('TLS failure serves the public release only, preserving protections and explicit HTML URLs',async()=>{
+  let status=526;
+  globalThis.fetch=async()=>new Response('Pages',{status});
+  const paths=[];
+  const bindings={ASSETS:{fetch:async req=>{
+    assert.equal(req.headers.has('cookie'),false);
+    assert.equal(req.headers.has('authorization'),false);
+    assert.equal(new URL(req.url).search,'');
+    paths.push(new URL(req.url).pathname);
+    return new Response('local');
+  }}};
+  const request=(path,method='GET')=>proxy.fetch(new Request('https://mqmr.bio'+path,{
+    method,headers:{Cookie:'private=1',Authorization:'Bearer fixture'}
+  }),bindings);
+  for (const path of ['/', '/Stealth/', '/inbox.html?sample=1']) {
+    const res=await request(path);
+    assert.equal(res.headers.get('X-Frame-Options'),'DENY');
+    assert.equal(res.headers.get('Cache-Control'),'no-store');
+    assert.equal(await res.text(),'local');
+  }
+  assert.equal((await request('/api/other')).status,526);
+  assert.equal((await request('/index.html','POST')).status,526);
+  status=200;
+  assert.equal(await (await request('/')).text(),'Pages');
+  assert.deepEqual(paths,['/index.html','/Stealth/index.html','/inbox.html']);
+});
+
+test('only the HTTP-01 challenge path goes to Pages over HTTP, with no request credentials',async()=>{
+  const token='a'.repeat(43);
+  const path='/.well-known/acme-challenge/'+token;
+  globalThis.fetch=async req=>{
+    assert.equal(req.url,'http://mqmr.bio'+path);
+    assert.equal(req.headers.has('cookie'),false);
+    return new Response('proof');
+  };
+  const probe=(suffix,method='GET')=>proxy.fetch(new Request('http://mqmr.bio'+suffix,{method,headers:{Cookie:'session=fixture'}}));
+  assert.equal(await (await probe(path+'?test')).text(),'proof');
+  assert.equal((await probe(path,'POST')).status,400);
+  assert.equal((await probe(path+'/other')).status,308);
+  assert.equal((await probe('/inbox.html')).status,308);
+});
+
 test('remembered Inbox opens with the authenticated first page in one request', async () => {
   const requests = [];
   const firstPage = { messages: [{ id: 'sample' }], next: null };
