@@ -18,16 +18,38 @@
   pointer-events:none; transform:translateX(6px) scale(.97); transition:.18s ease; box-shadow:0 12px 32px #0003;
   font:550 .78rem/1.4 var(--mono); overflow-wrap:anywhere;
 }
-.project-tip img { display:block; width:100%; aspect-ratio:2; object-fit:cover; border-radius:.45rem; }
+.project-tip :is(img,.home-image) { display:block; width:100%; aspect-ratio:2; object-fit:cover; border-radius:.45rem; }
 .project-tip span { padding:.46rem .2rem .15rem; }
 .page-dot:focus-visible .project-tip { opacity:1; visibility:visible; transform:none; }
 @media(hover:hover) { .page-dot:hover .project-tip { opacity:1; visibility:visible; transform:none; } }
-[data-project]::after,[data-project] .cursor-trail { display:none; }
-.project-light,.equation-paper { position:absolute; inset:0; pointer-events:none; border-radius:inherit; z-index:-1; overflow:hidden; }
+[data-project]::after,[data-project]:not([data-project=instagram]) .cursor-trail { display:none; }
+.profile-design [data-project=instagram] .cursor-trail { opacity:.96; }
+.project-background { display:block; width:100%; height:100%; }
+.project-background[hidden] { display:none; }
+[data-project=instagram] .project-background {
+  filter:blur(clamp(1.35px,.15vw,3.8px)); opacity:.86;
+  mask-image:radial-gradient(ellipse 35% 40% at 29% 51%,#0002 30%,#0009 68%,#000 100%);
+}
+[data-project=instagram] .project-atmosphere {
+  mask-image:radial-gradient(ellipse 20% 13% at 50% 94%,#0003,black),linear-gradient(to left,#0004,black 9%);
+  mask-composite:intersect;
+}
+[data-project=calculator] .project-background {
+  mask-image:radial-gradient(ellipse 32% 42% at 28% 51%,#0003 30%,#000 90%);
+}
+@container(max-width:43rem) {
+  .project-hero .project-copy { isolation:isolate; }
+}
+@media(max-width:48rem){
+  [data-project=instagram] .project-background {
+    mask-image:radial-gradient(ellipse 65% 38% at 40% 69%,#0002 22%,#000 100%);
+  }
+}
+.project-light,.project-atmosphere { position:absolute; inset:0; pointer-events:none; border-radius:inherit; z-index:-1; overflow:hidden; }
 .project-light { opacity:0; transition:opacity .6s; }
 [data-project][data-tracking] .project-light { opacity:1; transition-duration:.18s; }
 [data-project=matte] .project-light { background:radial-gradient(290px at var(--lx) var(--ly),#ff75302b,transparent); }
-[data-project=instagram] .project-light { background:radial-gradient(20rem at var(--lx) var(--ly),#ff4e8b30,transparent),radial-gradient(15rem at calc(var(--lx) - 60px) calc(var(--ly) + 36px),#ff7c2826,transparent); }
+[data-project=instagram] .project-light { background:radial-gradient(20rem at var(--lx) var(--ly),#ff4e8b17,transparent),radial-gradient(15rem at calc(var(--lx) - 60px) calc(var(--ly) + 36px),#ff7c2812,transparent); }
 [data-project=calculator] .project-light,
 [data-project=calculator]::before {
   content:""; position:absolute; inset:0; pointer-events:none; z-index:-1; border-radius:inherit;
@@ -38,15 +60,6 @@
   opacity:0; mask-image:radial-gradient(12rem at var(--lx) var(--ly),#0004,transparent);
 }
 [data-project=calculator] .project-title span { color:#3a5a3d; }
-.equation-paper { color:#234832; font:italic 2.6cqw Georgia,serif; opacity:.07; }
-.equation-paper i { position:absolute; rotate:-9deg; }
-.equation-paper i:nth-child(1) { top:3%; left:28%; }
-.equation-paper i:nth-child(2) { top:49%; left:1%; }
-.equation-paper i:nth-child(3) { bottom:7%; left:43%; }
-.equation-paper i:nth-child(4) { top:10%; right:7%; }
-.equation-paper i:nth-child(5) { bottom:15%; right:5%; }
-[data-project=matte] .project-title { animation:title-wipe .62s ease-out; }
-@keyframes title-wipe { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 -10% 0 0); } }
 .matte-shortcut { display:inline-flex; align-items:center; gap:.4em; color:var(--intro-text); font:.79rem var(--mono); margin-top:1.2rem; }
 .matte-shortcut kbd { padding:.2rem .36rem; border:1px solid #ffffff32; border-bottom-width:2px; border-radius:.35rem; }
  .project-pages .copy-project { height:36px; width:36px; flex-shrink:0; }
@@ -205,10 +218,11 @@
 .machine iframe { display:block; pointer-events:auto; }
 .open-calc { position:absolute; inset:0; padding:0; background:none; border:none; cursor:pointer; border-radius:2rem; }
 .lab-calculator.calc-cover .machine {
-  transform:perspective(1500px) rotateY(calc(-6deg + var(--px,0) * 9deg)) rotateX(calc(4deg - var(--py,0) * 8deg)) rotateZ(5deg) scale(.96);
+  transform:perspective(1500px) rotateY(-5deg) rotateX(3deg) rotateZ(4deg) scale(.94);
 }
 .calc-cover .live-calculator { pointer-events:none; }
-.lab-calculator.calc-cover .machine:has(.open-calc:hover) { transform:perspective(1500px) rotateY(-2deg) rotateZ(2deg) scale(.995); }
+.calc-cover .machine:has(.open-calc:hover) .live-calculator { filter:brightness(1.045); }
+.live-calculator { transition:filter .26s ease; }
 .lab-calculator:focus-visible .live-calculator { outline:0; }
 .lab-calculator:focus-visible .machine::after { content:""; position:absolute; bottom:0; left:43%; width:14%; border-bottom:2px solid #729344; }
 .lab-calculator .lesson:has(.step-caption) {
@@ -229,7 +243,10 @@
   inset:-1px; width:calc(100% + 2px); height:calc(100% + 2px); z-index:999;
   opacity:1; outline:none!important; padding:0; border-radius:inherit; transition:none; background:#000;
 }
-.site:has(> .blackout-layer:not([hidden])) { cursor:none; }
+.site .blackout-layer:not([hidden]) { display:grid; place-items:center; cursor:default; color:#787878; font:500 clamp(.78rem,1.12vw,1rem)/1.65 var(--mono); }
+.blackout-layer span { display:block; padding:1rem; pointer-events:none; }
+.blackout-layer small { display:block; color:#626262; margin-top:.5rem; font-size:.85em; }
+.blackout-layer kbd { padding:.15em .48em; border:1px solid #454545; border-radius:.32em; font:inherit; }
 [data-project=matte] .key-visual:not(.laptop){
   mask-image:radial-gradient(ellipse 49% 46% at 51% 55%,black 53%,#000d 68%,#0005 84%,transparent 100%);
 }
@@ -241,26 +258,6 @@
 [data-project=matte] .key-visual:has(.mechanical-key:hover)::before { filter:brightness(1.1); }
 
 /* Reuse the uncovered lower section of the actual promo ribbon, without the typography. */
-@property --cut { syntax:"<length>"; initial-value:0px; inherits:false; }
-.ig-ribbon { display:none; }
-[data-project=instagram] .ig-ribbon {
-  display:block; position:absolute; inset:0; pointer-events:none; z-index:-1; border-radius:inherit; overflow:hidden;
-  mask-image:radial-gradient(circle at var(--lx,50%) var(--ly,50%),transparent 0 var(--cut),black calc(var(--cut) * 1.72 + 1px));
-  transition:--cut .5s cubic-bezier(.19,.77,.3,1);
-}
-[data-project=instagram][data-tracking] .ig-ribbon { --cut:clamp(50px,6.5vw,144px); transition-duration:.19s; }
-.ig-ribbon div {
-  position:absolute; width:229%; height:174%; left:-15%; bottom:-2%;
-  background:url("projects/ios/cover.webp") center/100% 100%;
-  clip-path:polygon(6% 100%,6% 74%,36.5% 74%,38.4% 60%,39% 46%,48% 38%,47% 100%);
-  mask-image:linear-gradient(90deg,transparent 15%,#000 25%,#000 39%,#000d 42%,transparent 47%),
-    linear-gradient(180deg,transparent 43%,black 62%),
-    linear-gradient(135deg,transparent 45%,black 52%),
-    linear-gradient(128deg,transparent 0 36%,black 42%);
-  mask-composite:intersect;
-  animation:silk 8s ease-in-out alternate infinite; opacity:.76;
-}
-@keyframes silk { from {transform:translate(-1%,0) skew(-1deg);} to {transform:translate(.6%,1%) skew(1.5deg);} }
 [data-project=instagram] .project-copy { text-shadow:0 1px 13px #15000aab; }
 [data-project=instagram] .project-title span { text-shadow:none; }
 [data-project=instagram] .project-links a { text-shadow:none; }
@@ -335,24 +332,11 @@
 @media(max-width:43rem) {
   .screen-modal { width:min(81vw,calc((100dvh - 8rem) * .46)); translate:0 1.35rem; }
   .screen-modal .screen-close { top:-3rem; right:0; }
-  .ig-ribbon::after { opacity:.45; top:-3.4%; }
-  .ig-ribbon div { left:-50%; width:340%; height:174%; opacity:.48; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .ig-ribbon div,[data-project=matte] .project-title { animation:none; }
   .machine,.phone-pair img { transition:none!important; }
 }
 
-/* Continue the same ribbon over the top of the phones using the upper fold of the cover. */
-.ig-ribbon::after {
-  content:""; position:absolute; width:211%; height:178%; top:-2%; right:-12%;
-  background:url("projects/ios/cover.webp") center/100% 100%;
-  opacity:.67; filter:blur(1.3px);
-  clip-path:polygon(73% 0,99% 0,96% 12%,84% 8%,79% 7%,76% 10%);
-  mask-image:linear-gradient(90deg,transparent 74%,#000a 82%,#000 96%),radial-gradient(ellipse 17% 7% at 87% 0%,black 10%,transparent 96%);
-  mask-composite:intersect; animation:silk 8s ease-in-out alternate infinite;
-}
-@media(prefers-reduced-motion:reduce) { .ig-ribbon::after { animation:none; } }
 @media(max-height:740px) and (max-width:400px) {
   #project-slide .lab-calculator.calc-cover .live-calculator { height:35svh; }
 }
@@ -394,3 +378,33 @@
 @container(max-width:43rem) {
   .quick-masks { font-size:.74rem; }
 }
+
+/* Independently moving type keeps buttons and input hit areas still. */
+@media(prefers-reduced-motion:no-preference){
+  .profile-home[data-project] .project-copy :is(.project-label,.project-description,.project-title) {
+    transform:translate(calc(var(--px,0) * var(--depth)),calc(var(--py,0) * var(--depth)));
+    transition:transform .78s cubic-bezier(.2,.76,.26,1);
+  }
+  .profile-home .project-label { --depth:-8px; }
+  .profile-home .project-description { --depth:6px; }
+  .profile-home .project-title { --depth:15px; }
+  [data-project=instagram] .project-title { animation:float-type .74s cubic-bezier(.17,.84,.25,1) both; }
+  [data-project=instagram] .project-title span { animation:ink 6s ease-in-out infinite alternate; }
+  [data-project=calculator] .project-title { animation:formula-in .54s steps(18,end) both; }
+  [data-project=matte] .project-title { animation:matte-in .78s cubic-bezier(.16,.79,.19,1) both; }
+  [data-project=matte] .project-title::after {
+    content:""; position:absolute; top:2%; bottom:0; width:2px; opacity:0; background:var(--project-accent);
+    box-shadow:0 0 1rem var(--project-accent); animation:mask-cursor .78s cubic-bezier(.16,.79,.19,1);
+  }
+}
+@keyframes float-type {
+  from { opacity:0; filter:blur(7px); rotate:-2deg; scale:.955; }
+  to { opacity:1; filter:blur(0); rotate:0deg; scale:1; }
+}
+@keyframes ink { from { background-position:0% center; } to { background-position:100% center; } }
+@keyframes formula-in { from { clip-path:inset(-12% 100% -20% -5%); } to { clip-path:inset(-12% -10% -20% -5%); } }
+@keyframes matte-in {
+  from { clip-path:inset(-15% 100% -15% -5%); filter:blur(5px); }
+  to { clip-path:inset(-15% -10% -15% -5%); filter:blur(0); }
+}
+@keyframes mask-cursor { 0% {left:0;opacity:.9;} 70% {opacity:.8;} 100% {left:110%;opacity:0;} }

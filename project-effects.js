@@ -1,3 +1,5 @@
+import { projectBackground } from './project-background.js?v=177a16fdb461';
+
 export function engagement() {
   let active, start, elapsed=0, seenDemo=false;
   function hit(action, seconds=0) {
@@ -38,15 +40,13 @@ export function pointerEffects(site) {
   const layer=document.createElement('div');
   layer.className='project-light';
   layer.setAttribute('aria-hidden','true');
-  const ribbon=document.createElement('div');
-  ribbon.className='ig-ribbon';
-  ribbon.setAttribute('aria-hidden','true');
-  ribbon.append(document.createElement('div'));
-  site.append(layer,ribbon);
+  const background=projectBackground(site);
+  site.append(layer);
   let idle, frame;
   const allow=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
   function reset(){
     cancelAnimationFrame(frame);
+    background.leave();
     site.removeAttribute('data-tracking');
     site.style.removeProperty('--px');
     site.style.removeProperty('--py');
@@ -57,6 +57,7 @@ export function pointerEffects(site) {
     frame=requestAnimationFrame(()=>{
       const area=site.getBoundingClientRect();
       const x=event.clientX-area.left,y=event.clientY-area.top;
+      background.point(x,y);
       site.style.setProperty('--px',x/area.width-.5);
       site.style.setProperty('--py',y/area.height-.5);
       site.style.setProperty('--lx',x+'px');
@@ -67,6 +68,11 @@ export function pointerEffects(site) {
     idle=setTimeout(reset,1650);
   },{passive:true});
   site.addEventListener('pointerleave',reset);
+  allow.addEventListener('change',reset);
+  return id=>{
+    reset();
+    background.show(id);
+  };
 }
 
 export function cinematic(node,enter) {

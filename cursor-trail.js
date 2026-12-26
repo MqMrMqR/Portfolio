@@ -1,5 +1,3 @@
-const lifetime = 620;
-const maxPoints = 70;
 const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
 const strands = [
   { color: 'trail-primary', delay: 0, offset: 0, width: 2 },
@@ -15,6 +13,8 @@ export function cursorTrail(surface, canvas) {
   let bounds;
   let frame = 0;
   const points = [];
+  const silk=[{delay:0,offset:0,width:2.5}];
+  const onSilk=()=>surface.dataset.project==='instagram';
   const enabled = () => appearance?.trail && motion.matches;
 
   function clear() {
@@ -38,18 +38,25 @@ export function cursorTrail(surface, canvas) {
   function draw(now) {
     frame = 0;
     context.clearRect(0, 0, bounds.width, bounds.height);
+    const single=onSilk(), lifetime=single?1050:620;
     while (points.length && now - points[0].time > lifetime) points.shift();
     if (points.length < 2) return;
 
     const latest = points.at(-1);
     const fade = Math.max(0, 1 - (now - latest.time) / lifetime);
-    for (const strand of strands) {
+    for (const strand of single?silk:strands) {
       const end = points.findLastIndex(point => point.time <= now - strand.delay);
       if (end < 1) continue;
 
       let lastX = points[0].x, lastY = points[0].y;
       let startX = lastX, startY = lastY;
-      context.strokeStyle = appearance.colors[strand.color];
+      if(single){
+        const trail=context.createLinearGradient(lastX,lastY,latest.x,latest.y);
+        trail.addColorStop(0,'#a545ff');
+        trail.addColorStop(.54,'#ff388d');
+        trail.addColorStop(1,'#ffb367');
+        context.strokeStyle=trail;
+      } else context.strokeStyle=appearance.colors[strand.color];
       for (let i = 1; i <= end; i++) {
         const previous = points[i - 1];
         const point = points[i];
@@ -79,7 +86,7 @@ export function cursorTrail(surface, canvas) {
   }
 
   function move(event) {
-    if (!enabled() || event.pointerType !== 'mouse') return;
+    if (!enabled() || event.pointerType !== 'mouse'||surface.dataset.project&&!onSilk()) return;
     if (!bounds) resize();
     const time = performance.now();
     const x = event.clientX - bounds.left;
@@ -88,7 +95,8 @@ export function cursorTrail(surface, canvas) {
     if (last && time - last.time > 160) points.length = 0;
     else if (last && Math.hypot(x - last.x, y - last.y) < 2) return;
     points.push({ x, y, time });
-    if (points.length > maxPoints) points.shift();
+    const limit=onSilk()?155:70;
+    if (points.length > limit)points.splice(0,points.length-limit);
     if (!frame) frame = requestAnimationFrame(draw);
   }
 

@@ -10,10 +10,17 @@ export function calculatorDemo(hero,cover,schedule,open) {
   screen.title='Interactive MqR Calculator';
   screen.className='live-calculator';
   screen.setAttribute('sandbox','allow-scripts');
-  screen.src='projects/engine/index.html?edition=MqR';
+  screen.src='projects/engine/index.html?edition=MqR&v=2';
   const post=(op,value)=>screen.contentWindow?.postMessage({mqr:true,op,value},'*');
   let loaded=false,running=false,number=1,expected,active=true;
   const pendingKeys=[];
+  let pendingHit,hitTimer;
+  function enterKeypad(){
+    clearTimeout(hitTimer);
+    if(!pendingHit)return;
+    pendingHit=null;
+    if(hero.classList.contains('calc-cover')&&!hero.closest('[hidden],[inert]'))open();
+  }
   hero.tabIndex=-1;
   const prevent=matchMedia('(prefers-reduced-motion: reduce)');
   const display = document.createElement('div');
@@ -91,9 +98,11 @@ export function calculatorDemo(hero,cover,schedule,open) {
       screen.removeAttribute('aria-busy');
       for(const btn of bar.children)btn.disabled=false;
       post('press',!prevent.matches);
+      if(pendingHit)post('coverHit',pendingHit);
       for(const key of pendingKeys.splice(0))post('key',key);
       return;
     }
+    if(d.type==='coverReady'){enterKeypad();return;}
     if(!active)return;
     if(d.type==='input')schedule();
     if(d.type==='manual'){stop();display.textContent='Manual input';}
@@ -139,7 +148,14 @@ export function calculatorDemo(hero,cover,schedule,open) {
   overlay.type='button';
   overlay.setAttribute('aria-label','Try this calculator');
   overlay.title='Try this calculator';
-  overlay.onclick=open;
+  overlay.onclick=e=>{
+    if(!e.detail)return open();
+    if(pendingHit)return;
+    // Offset coordinates are in the untransformed overlay, exactly the size of the frame.
+    pendingHit={x:e.offsetX/overlay.clientWidth,y:e.offsetY/overlay.clientHeight};
+    if(loaded)post('coverHit',pendingHit);
+    hitTimer=setTimeout(enterKeypad,loaded?550:3500);
+  };
   machine.append(screen,overlay);
   hero.append(machine);
   function present(inDemo,animate){
@@ -157,8 +173,8 @@ export function calculatorDemo(hero,cover,schedule,open) {
   }
   return {
     present,busy:()=>running,
-    suspend(){active=false; if(running){stop();display.textContent='Press Show steps to start again.';}},
+    suspend(){clearTimeout(hitTimer);pendingHit=null;active=false; if(running){stop();display.textContent='Press Show steps to start again.';}},
     resume(){active=true;},
-    dispose(){clearTimeout(boot);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}
+    dispose(){clearTimeout(hitTimer);clearTimeout(boot);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}
   };
 }

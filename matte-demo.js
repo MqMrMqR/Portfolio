@@ -1,4 +1,4 @@
-import { drive } from './road.js?v=bdcfeb6db8ef';
+import { drive } from './road.js?v=177a16fdb461';
 const shapes = {
   Fade:[{opacity:0},{opacity:1}],
   Wipe:['inset(0 100% 0 0)','inset(0 0% 0 0)'],
@@ -25,7 +25,7 @@ export function blackoutControl(site,schedule){
   const layer=document.createElement('button');
   layer.type='button';
   layer.className='blackout-layer';
-  layer.setAttribute('aria-label','Exit blackout. Click or press Escape.');
+  layer.innerHTML='<span>Click or press <kbd>Esc</kbd> to exit<small>Matte hides the cursor in the desktop app.</small></span>';
   layer.hidden=true;
   site.append(layer);
   let previous,fx,active=false;

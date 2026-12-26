@@ -1,10 +1,10 @@
-import { enter, saveMotion } from './page-motion.js?v=bdcfeb6db8ef';
-import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=bdcfeb6db8ef';
-import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=bdcfeb6db8ef';
-import { bindProfileDetails } from './profile-details.js?v=bdcfeb6db8ef';
-import { cursorTrail } from './cursor-trail.js?v=bdcfeb6db8ef';
+import { enter, saveMotion } from './page-motion.js?v=177a16fdb461';
+import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=177a16fdb461';
+import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=177a16fdb461';
+import { bindProfileDetails } from './profile-details.js?v=177a16fdb461';
+import { cursorTrail } from './cursor-trail.js?v=177a16fdb461';
 
-import { createShowcase } from './showcase.js?v=bdcfeb6db8ef';
+import { createShowcase } from './showcase.js?v=177a16fdb461';
 
 const site = document.querySelector('.profile-home');
 function track(platform,action) {
@@ -103,7 +103,9 @@ function finishLoading() {
   profiles.removeAttribute('aria-busy');
 }
 
-const showcase = createShowcase(site);
+const showcase = createShowcase(site,()=>{
+  if(currentProfile&&!erasing)renderTitle(title,currentProfile,motion.matches);
+});
 
 function renderProfile(record) {
   const { profile } = record;

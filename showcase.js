@@ -1,7 +1,7 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=bdcfeb6db8ef';
-import { projects, normalizeProjects } from './projects.js?v=bdcfeb6db8ef';
-import { blackoutControl } from './matte-demo.js?v=bdcfeb6db8ef';
-import { renderDemo } from './project-demos.js?v=bdcfeb6db8ef';
+import { engagement, pointerEffects, cinematic } from './project-effects.js?v=177a16fdb461';
+import { projects, normalizeProjects } from './projects.js?v=177a16fdb461';
+import { blackoutControl } from './matte-demo.js?v=177a16fdb461';
+import { renderDemo } from './project-demos.js?v=177a16fdb461';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {
@@ -81,7 +81,68 @@ export function setTheme(el, id, item) {
   el.style.setProperty('--action-ink',channel[0]*.213+channel[1]*.715+channel[2]*.072 > .19 ? '#100f11' : '#fff');
 }
 
-export function createShowcase(site) {
+// A live thumbnail follows edits to the public name, colors and visible accounts.
+// No second page load or permanent screenshot of a subsequently hidden account.
+function homeImage(site,button){
+  const image=create('canvas','home-image');
+  image.width=640;image.height=320;
+  function paint(){
+    const ctx=image.getContext('2d');
+    if(!ctx)return;
+    const css=getComputedStyle(document.body);
+    const color=name=>css.getPropertyValue('--'+name).trim()||'#bbb';
+    function box(x,y,w,h,r,fill){
+      ctx.fillStyle=color(fill);
+      ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+    }
+    function text(value,x,y,size,ink,max=320){
+      ctx.fillStyle=color(ink);ctx.font='bold '+size+'px monospace';
+      ctx.fillText(value,x,y,max);
+    }
+    function photo(el,x,y,size){
+      if(!el?.naturalWidth)return;
+      ctx.save();
+      ctx.beginPath();ctx.roundRect(x,y,size,size,size*.26);ctx.clip();
+      ctx.drawImage(el,x,y,size,size);ctx.restore();
+    }
+    box(0,0,640,320,0,'page-background');
+    box(9,9,622,302,10,'panel');
+    box(209,20,222,22,11,'nav-surface');
+    text('MqR',221,34,9,'wordmark-text');
+    text('Connect',337,34,8,'connect-text');
+    box(378,23,50,16,8,'access-fill');
+    text('Access ↗',385,34,7,'access-text');
+    photo(site.querySelector('.portrait'),62,113,31);
+    const name=site.querySelector('#name');
+    const size=Math.min(30,408/(name.textContent.length||1));
+    let x=62;
+    for(const [selector,ink] of [['.name-text','name-text'],['.title-gap','panel'],['.name-alias > *',null]]){
+      for(const part of name.querySelectorAll(selector)){
+        text(part.textContent,x,181,size,ink||(part.matches('.name-brace')?'brace-text':part.matches('.name-ending')?'ending-text':'alias-text'));
+        x+=ctx.measureText(part.textContent).width;
+      }
+    }
+    text('// '+site.querySelector('#profile-note').textContent,62,207,9,'intro-text',240);
+    const accounts=site.querySelectorAll('.profile-list li:not([hidden])');
+    let y=162-accounts.length*16;
+    if(accounts.length)text('Social profiles',365,y-8,9,'social-title');
+    for(const row of accounts){
+      box(362,y,196,1,0,'line');
+      photo(row.querySelector('img'),367,y+5,22);
+      text(row.querySelector('strong').textContent,397,y+14,9,'social-title',150);
+      text(row.querySelector('small').textContent,397,y+24,7,'intro-text');
+      y+=32;
+    }
+    for(let n=0;n<4;n++)box(610,140+n*13,4,4,2,n?'intro-text':'focus-color');
+    text(site.querySelector('.profile-signature').textContent,25,301,6,'intro-text',200);
+    text(site.querySelector('.profile-clock').textContent,565,301,6,'intro-text');
+  }
+  button.addEventListener('pointerenter',paint);
+  button.addEventListener('focus',paint);
+  return image;
+}
+
+export function createShowcase(site,onHome) {
   const stage = site.querySelector('.showcase');
   const profile = stage.querySelector('#profile-slide');
   const panel = stage.querySelector('#project-slide');
@@ -92,7 +153,7 @@ export function createShowcase(site) {
   let timer, swap, demo, gesture, current, fading, ring, visible;
   const metrics=engagement();
   const blackout=blackoutControl(site,schedule);
-  pointerEffects(site);
+  const effects=pointerEffects(site);
   const cache=new Map();
   const route=()=>location.hash.match(/^#(instagram|calculator|matte)(\/demo)?$/);
   function address(replace) {
@@ -179,13 +240,6 @@ export function createShowcase(site) {
       pages.append(link);
     }
   }
-  function paper(slot) {
-    if(slot.querySelector('.equation-paper'))return;
-    const grid=create('div','equation-paper');
-    grid.setAttribute('aria-hidden','true');
-    for(const eq of ['∫ x² dx','f′(x)','π ≈ 3.14159','Σ aₙ','x² − 1']) grid.append(create('i','',eq));
-    slot.prepend(grid);
-  }
   function go(id,index=0,immediate=false,mode='manual') {
     if (!ids.includes(id)) return;
     if (id===active && page===index && !immediate) return;
@@ -213,6 +267,8 @@ export function createShowcase(site) {
       const home = id==='home';
       const item = data[id];
       setTheme(site,id,item);
+      effects(id);
+      if(home&&changed)onHome?.();
       profile.hidden = !home;
       panel.hidden = home;
       if(visible) {
@@ -234,7 +290,6 @@ export function createShowcase(site) {
         demo=visible.api;
         demo?.resume?.();
         demo?.present?.(!!page,changingMode);
-        if(id==='calculator')paper(visible.slot);
       } else if(!home) {
         const hero=cover(id,item);
         const art=hero.querySelector('.key-visual');
@@ -286,10 +341,12 @@ export function createShowcase(site) {
     track.querySelectorAll('.page-dot').forEach((btn,i)=>{
       const id=ids[i];
       const tip=create('span','project-tip');
-      const thumb=create('img');
-      thumb.src=id==='home'?'profiles/youtube.webp':'projects/'+data[id].art;
-      thumb.alt='';
-      thumb.loading='lazy';
+      const thumb=id==='home'?homeImage(site,btn):create('img');
+      if(id!=='home'){
+        thumb.src='projects/'+data[id].art;
+        thumb.alt='';
+        thumb.loading='lazy';
+      }
       tip.setAttribute('aria-hidden','true');
       tip.append(thumb,create('span','',btn.dataset.label));
       btn.append(tip);

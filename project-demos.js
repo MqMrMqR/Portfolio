@@ -1,6 +1,6 @@
-import {phoneDemo} from './phone-demo.js?v=bdcfeb6db8ef';
-import {matteDemo} from './matte-demo.js?v=bdcfeb6db8ef';
-import {calculatorDemo} from './calculator-demo.js?v=bdcfeb6db8ef';
+import {phoneDemo} from './phone-demo.js?v=177a16fdb461';
+import {matteDemo} from './matte-demo.js?v=177a16fdb461';
+import {calculatorDemo} from './calculator-demo.js?v=177a16fdb461';
 
 export function renderDemo(panel,id,item,blackout,schedule,options,front,open) {
   const hero = document.createElement('article');

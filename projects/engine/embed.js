@@ -61,6 +61,14 @@
     if(e.source!==parent || e.origin!==location.origin || !e.data?.mqr)return;
     const {op,value}=e.data;
     if(op==='guide' && Number.isInteger(value) && value>0 && value<=12) guide(value);
+    if(op==='coverHit'){
+      // Hit-test in the sandbox before the outer layout expands, including touch layouts.
+      if(value && Number.isFinite(value.x) && Number.isFinite(value.y)){
+        const key=document.elementFromPoint(value.x*innerWidth,value.y*innerHeight)?.closest('#keys button');
+        if(key && buttons.get(key.dataset.key)===key)tap(key.dataset.key);
+      }
+      send('coverReady');
+    }
     if(op==='press')document.body.classList.toggle('press',value===true);
     if(op==='stop')stop();
     if(op==='next'||op==='prev'){stop();tap(op==='next'?'down':'up');report();}

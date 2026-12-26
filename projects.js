@@ -1,4 +1,4 @@
-import { tempSettings } from './temp.js?v=bdcfeb6db8ef';
+import { tempSettings } from './temp.js?v=177a16fdb461';
 const base = 'https://github.com/MqMrMqR/';
 export const projects = {
   instagram: {
