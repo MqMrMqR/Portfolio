@@ -1,6 +1,6 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=09f92aabd678';
-import { projects, normalizeProjects } from './projects.js?v=09f92aabd678';
-import { renderDemo } from './project-demos.js?v=09f92aabd678';
+import { engagement, pointerEffects, cinematic } from './project-effects.js?v=7b717c97ea62';
+import { projects, normalizeProjects } from './projects.js?v=7b717c97ea62';
+import { renderDemo } from './project-demos.js?v=7b717c97ea62';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {

@@ -276,3 +276,5 @@
   .phone-lab .project-description { font-size:.87rem; margin:.65rem 0; }
   .phone-lab .project-label { margin-bottom:.65em; }
 }
+.lab-calculator:focus { outline:none; }
+.lab-calculator:focus-visible .live-calculator { outline:1px solid #3f621955; outline-offset:2px; border-radius:1rem; }

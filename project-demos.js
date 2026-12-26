@@ -1,6 +1,6 @@
-import {phoneDemo} from './phone-demo.js?v=09f92aabd678';
-import {matteDemo} from './matte-demo.js?v=09f92aabd678';
-import {calculatorDemo} from './calculator-demo.js?v=09f92aabd678';
+import {phoneDemo} from './phone-demo.js?v=7b717c97ea62';
+import {matteDemo} from './matte-demo.js?v=7b717c97ea62';
+import {calculatorDemo} from './calculator-demo.js?v=7b717c97ea62';
 const screens = {
   instagram: [
     ['Home','Feed','Browse posts and stories from the accounts you create.'],

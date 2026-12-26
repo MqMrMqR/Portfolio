@@ -13,6 +13,8 @@ export function calculatorDemo(hero,features,schedule) {
   screen.src='projects/engine/index.html?edition=MqR';
   const post=(op,value)=>screen.contentWindow?.postMessage({mqr:true,op,value},'*');
   let loaded=false,running=false,number=1,expected,active=true;
+  const pendingKeys=[];
+  hero.tabIndex=-1;
   const prevent=matchMedia('(prefers-reduced-motion: reduce)');
   const display = document.createElement('div');
   display.className='lesson';
@@ -65,12 +67,31 @@ export function calculatorDemo(hero,features,schedule) {
     });
   }
   $('.power').onclick=()=>{stop();post('power');};
+  function loading() {
+    display.textContent='Loading keypad…';
+    screen.setAttribute('aria-busy','true');
+    for(const btn of bar.children)btn.disabled=true;
+    return setTimeout(()=>{
+      display.textContent='Keypad unavailable. ';
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.textContent='Retry';
+      retry.onclick=()=>{boot=loading();screen.src=screen.src;};
+      display.append(retry);
+    },15000);
+  }
+  let boot=loading();
   function onMessage(e) {
     if(e.source!==screen.contentWindow || e.origin!=='null' || !e.data?.mqr)return;
     const d=e.data;
     if(d.type==='ready') {
       loaded=true;
+      clearTimeout(boot);
+      display.textContent='';
+      screen.removeAttribute('aria-busy');
+      for(const btn of bar.children)btn.disabled=false;
       post('press',features.press&&!prevent.matches);
+      for(const key of pendingKeys.splice(0))post('key',key);
       return;
     }
     if(!active)return;
@@ -96,9 +117,13 @@ export function calculatorDemo(hero,features,schedule) {
   }
   function onKey(e){
     if(!active||hero.closest('[hidden]')||document.querySelector('dialog[open]')||e.altKey||e.metaKey||e.ctrlKey||
-       e.target.closest('input,textarea,select,button:focus-visible')||!/^([0-9.+*/()=\-xy^]|Backspace|Enter|Delete|Escape)$/.test(e.key))return;
+       e.target.closest('input,textarea,select,[contenteditable]')||
+       (e.key==='Enter' && e.target.closest('button,a'))||!/^([0-9.+*/()=\-xy^]|Backspace|Enter|Delete|Escape)$/.test(e.key))return;
     e.preventDefault();
-    post('key',e.key);
+    // After a navigation click, typing a digit should hand Enter to the keypad.
+    if(e.target!==hero)hero.focus({preventScroll:true});
+    if(loaded)post('key',e.key);
+    else if(pendingKeys.length<32)pendingKeys.push(e.key);
   }
   window.addEventListener('message',onMessage);
   document.addEventListener('keydown',onKey);
@@ -107,6 +132,6 @@ export function calculatorDemo(hero,features,schedule) {
     busy:()=>running,
     suspend(){active=false; if(running){stop();display.textContent='Press Show steps to start again.';}},
     resume(){active=true;},
-    dispose(){window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}
+    dispose(){clearTimeout(boot);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}
   };
 }
