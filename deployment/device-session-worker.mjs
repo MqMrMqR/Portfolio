@@ -1,3 +1,5 @@
+import { galleryVideo } from './gallery-video.mjs';
+
 const siteOrigin = 'https://mqmr.bio';
 const prefix = '/api/device-session/';
 const backend = 'https://ebufvcuxcypoxwbvcbjg.supabase.co/functions/v1/device-sessions/';
@@ -89,7 +91,7 @@ async function publicSite(request, url, assets) {
   const response = new Response(result.body, result);
   response.headers.set('Cache-Control', 'no-store');
   response.headers.set('X-MqR-Source', 'static-fallback');
-  return response;
+  return galleryVideo(request, path, response);
 }
 
 export default {

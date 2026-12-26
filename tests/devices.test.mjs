@@ -83,6 +83,28 @@ test('gallery playback can seek without passing cookies or arbitrary headers to 
   assert.equal((await send('/index.html')).status,200);
 });
 
+test('gallery MP4s can seek even if the asset host returns the complete clip',async()=>{
+  globalThis.fetch=async()=>new Response('Unavailable',{status:526});
+  const send=range=>proxy.fetch(new Request('https://mqmr.bio/projects/ios/feed.mp4',
+    {headers:{Range:range}}),{ASSETS:{fetch:async()=>new Response('0123456789',
+    {headers:{'Content-Type':'video/mp4','Content-Length':'10'}})}});
+  for(const [range,body,expected] of [
+    ['0-1','01','0-1'],['6-','6789','6-9'],['-2','89','8-9'],['4-12','456789','4-9'],
+    ['10-','','*'],['8-4','','*'],['-0','','*']
+  ]){
+    const result=await send('bytes='+range);
+    assert.equal(result.status,expected==='*'?416:206);
+    assert.equal(result.headers.get('Content-Range'),'bytes '+expected+'/10');
+    assert.equal(result.headers.get('Content-Type'),'video/mp4');
+    assert.equal(await result.text(),body);
+  }
+  for(const value of ['bytes=-','bytes=0-1,5-6','invalid']){
+    const result=await send(value);
+    assert.equal(result.status,200);
+    assert.equal(await result.text(),'0123456789');
+  }
+});
+
 test('only the HTTP-01 challenge path goes to Pages over HTTP, with no request credentials',async()=>{
   const token='a'.repeat(43);
   const path='/.well-known/acme-challenge/'+token;
