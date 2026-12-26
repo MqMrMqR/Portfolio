@@ -1,19 +1,22 @@
-import { enter, saveMotion } from './page-motion.js?v=6ff99ae37c81';
-import { createStudio } from './studio.js?v=6ff99ae37c81';
-import { isLocalPreview } from './preview-mode.js?v=6ff99ae37c81';
-import { manageTraffic } from './traffic.js?v=6ff99ae37c81';
-import { manageConnect } from './connect-admin.js?v=6ff99ae37c81';
-import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=6ff99ae37c81';
-import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=6ff99ae37c81';
-import { manageDevices } from './device-client.js?v=6ff99ae37c81';
-import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=6ff99ae37c81';
-import { bindProfileDetails } from './profile-details.js?v=6ff99ae37c81';
-import { cursorTrail } from './cursor-trail.js?v=6ff99ae37c81';
-import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=6ff99ae37c81';
+import { enter, saveMotion } from './page-motion.js?v=1e3362dac7e0';
+import { createStudio } from './studio.js?v=1e3362dac7e0';
+import { isLocalPreview } from './preview-mode.js?v=1e3362dac7e0';
+import { manageTraffic } from './traffic.js?v=1e3362dac7e0';
+import { manageConnect } from './connect-admin.js?v=1e3362dac7e0';
+import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=1e3362dac7e0';
+import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=1e3362dac7e0';
+import { manageDevices } from './device-client.js?v=1e3362dac7e0';
+import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=1e3362dac7e0';
+import { bindProfileDetails } from './profile-details.js?v=1e3362dac7e0';
+import { cursorTrail } from './cursor-trail.js?v=1e3362dac7e0';
+import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=1e3362dac7e0';
+
+import { projectEditor } from './project-editor.js?v=1e3362dac7e0';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#profile-editor');
 const status = $('#editor-status');
+const portfolio = projectEditor();
 const lock = $('#lock-editor');
 const reload = $('#reload-profile');
 const focusDestination = () => location.replace('index.html?connect=1');
@@ -225,6 +228,7 @@ async function loadEditor() {
 function showEditor(record, restoring = false) {
     const profile = record.profile;
     revision = record.revision;
+    portfolio.show(profile.projects);
     $('#edit-name').value = profile.name;
     $('#edit-handle').value = profile.handle;
     $('#edit-note').value = profile.note;
@@ -467,7 +471,7 @@ $('#logo-motion').addEventListener('change', () => {
 function editorSnapshot() {
   const rows = [...$('#edit-links').children];
   return { name: $('#edit-name').value, handle: $('#edit-handle').value, note: $('#edit-note').value,
-    appearance: appearanceInputs(), order: rows.map(row => row.dataset.account),
+    projects: portfolio.read(), appearance: appearanceInputs(), order: rows.map(row => row.dataset.account),
     links: Object.fromEntries(rows.map(row => {
       const key = row.dataset.account;
       return [key, { handle: $('#' + key + '-handle').value, href: $('#' + key + '-url').value,
@@ -477,7 +481,8 @@ function editorSnapshot() {
 
 form.addEventListener('input', event => {
   if (event.target === scope || event.target.id === 'phone-preview-toggle') return;
-  updatePreview(event.target.dataset.fx === 'typing');
+  if (event.target.closest('#edit-projects')) portfolio.preview();
+  else updatePreview(event.target.dataset.fx === 'typing');
   setDirty(true);
   if (!saving) status.textContent = 'Unsaved changes.';
 });

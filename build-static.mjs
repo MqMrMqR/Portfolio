@@ -11,6 +11,7 @@ if (process.env.CI && !preview) {
 const previewRoot = join(root, '.preview');
 const output = preview ? join(previewRoot, 'site') : join(root, 'dist');
 const publicFiles = [
+  'projects', 'projects.js', 'showcase.js', 'showcase.css', 'project-demos.js', 'project-editor.js',
   'shared-effects.js', 'page-motion.js', 'workspace-frame.css', 'workspace-frame.js',
   'studio.js', 'mail-usage.js', 'studio.css', 'ui-icons.js', 'mail-workspace.js', 'mail-workspace.css',
   'Stealth', 'stealth.js', 'traffic.js', 'downloads.html', 'connect.js', 'connect.css', 'connect-admin.js', 'downloads.js',

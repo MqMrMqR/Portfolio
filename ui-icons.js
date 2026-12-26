@@ -1,4 +1,5 @@
 const paths = {
+  projects:'M3 5h18v14H3zM8 5v14M13 10l4 2-4 2z',
   operations:'M3 4h18v14H3zM8 21h8M12 18v3M5 11h4l2-4 3 7 1-3h4',
   more:'M4 12h.01m7.99 0h.01m7.99 0h.01',
   overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',

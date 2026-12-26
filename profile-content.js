@@ -1,6 +1,8 @@
-import { isLocalPreview } from './preview-mode.js?v=6ff99ae37c81';
-import { url, publishableKey } from './mail-access.js?v=6ff99ae37c81';
-import { normalizeAppearance } from './profile-appearance.js?v=6ff99ae37c81';
+import { isLocalPreview } from './preview-mode.js?v=1e3362dac7e0';
+import { url, publishableKey } from './mail-access.js?v=1e3362dac7e0';
+import { normalizeAppearance } from './profile-appearance.js?v=1e3362dac7e0';
+
+import { normalizeProjects } from './projects.js?v=1e3362dac7e0';
 
 const storageKey = 'mqr-profile-preview';
 export const profileChangeKey = 'mqr-profile-published';
@@ -37,6 +39,7 @@ export function validateProfile(data, publicView = false) {
     name: field(data?.name, 'Name', 32),
     handle: field(data?.handle, 'Display handle', 24),
     note: field(data?.note, 'Intro', 150),
+    projects: normalizeProjects(data.projects),
     appearance: normalizeAppearance(data.appearance, data.showSemicolon),
     order: [],
     links: {}
@@ -105,6 +108,7 @@ export async function loadProfile() {
 
 export async function saveProfile(data, client, revision) {
   const profile = validateProfile(data);
+  profile.projects = normalizeProjects(data.projects, true);
   const conflict = () => new Error('The profile changed in another tab. Your edits are still here. Review the latest version before saving again.');
   if (isLocalPreview) {
     if (readLocalProfile().revision !== revision) throw conflict();

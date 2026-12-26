@@ -1,9 +1,9 @@
-import { mailUsage } from './mail-usage.js?v=6ff99ae37c81';
-import { enter } from './page-motion.js?v=6ff99ae37c81';
-import { decorate } from './ui-icons.js?v=6ff99ae37c81';
-import { request } from './connect.js?v=6ff99ae37c81';
+import { mailUsage } from './mail-usage.js?v=1e3362dac7e0';
+import { enter } from './page-motion.js?v=1e3362dac7e0';
+import { decorate } from './ui-icons.js?v=1e3362dac7e0';
+import { request } from './connect.js?v=1e3362dac7e0';
 
-const sections = { overview:'Overview', appearance:'Appearance', social:'Social accounts',
+const sections = { overview:'Overview', appearance:'Appearance', social:'Social accounts', projects:'Projects',
   analytics:'Analytics', mailbox:'Mail usage', files:'Connect', activity:'Activity log', operations:'Service status', security:'Security' };
 const $ = selector => document.querySelector(selector);
 const nav = $('#studio-nav');
@@ -33,7 +33,7 @@ export function createStudio({ read, apply, canEdit, mark }) {
     }
   });
   const form = $('#profile-editor');
-  const [identity, appearance, links] = form.querySelectorAll('fieldset');
+  const [identity, appearance, links, projects] = form.querySelectorAll('fieldset');
   const undo = $('#undo'), redo = $('#redo');
   const snapshot = () => JSON.stringify(read());
   function sync() {
@@ -66,7 +66,7 @@ export function createStudio({ read, apply, canEdit, mark }) {
   decorate(undo,'undo','Undo',true);
   decorate(redo,'redo','Redo',true);
   document.addEventListener('keydown', event => {
-    if (!['appearance','social'].includes(section) || !(event.ctrlKey || event.metaKey)) return;
+    if (!['appearance','social','projects'].includes(section) || !(event.ctrlKey || event.metaKey)) return;
     if (event.key.toLowerCase() === 's') {
       event.preventDefault();
       if (!$('#save-profile').disabled) form.requestSubmit();
@@ -112,7 +112,9 @@ export function createStudio({ read, apply, canEdit, mark }) {
     document.body.dataset.section = key;
     $('.studio-top h1').textContent = sections[key];
     for (const item of nav.querySelectorAll('[data-go]')) item.setAttribute('aria-current', item.dataset.go===key?'page':'false');
-    const editing = key==='appearance' || key==='social';
+    const editing = ['appearance','social','projects'].includes(key);
+    projects.hidden = $('#project-preview').hidden = key !== 'projects';
+    $('.appearance-preview').hidden = key === 'projects';
     $('#studio-form').hidden = $('.edit-actions').hidden = !editing;
     identity.hidden = appearance.hidden = key!=='appearance';
     links.hidden = key!=='social';
@@ -145,7 +147,8 @@ export function createStudio({ read, apply, canEdit, mark }) {
   }
   document.querySelectorAll('[data-go]').forEach(button => button.onclick = () => go(button.dataset.go));
   form.addEventListener('invalid',event=>{
-    const destination = links.contains(event.target) ? 'social' : 'appearance';
+    if (projects.contains(event.target)) event.target.closest('details')?.setAttribute('open','');
+    const destination = projects.contains(event.target) ? 'projects' : links.contains(event.target) ? 'social' : 'appearance';
     if (destination !== section && event.target === form.querySelector(':invalid')) go(destination);
   },true);
   let checks=0;
@@ -225,7 +228,7 @@ export function createStudio({ read, apply, canEdit, mark }) {
     const items=Object.entries(sections).map(([id,name])=>[name,()=>go(id)]);
     items.push(['Compare changes',compare],['Undo',()=>undo.click()],['Redo',()=>redo.click()],
       ['Lock Admin',()=>$('#lock-editor').click()],['Refresh activity',()=>{go('activity');}]);
-    for (const [container,dest] of [[identity,'appearance'],[appearance,'appearance'],[links,'social'],[$('#mail-usage'),'mailbox'],[$('#connect-panel'),'files'],[$('#traffic'),'analytics']]) {
+    for (const [container,dest] of [[identity,'appearance'],[appearance,'appearance'],[links,'social'],[projects,'projects'],[$('#mail-usage'),'mailbox'],[$('#connect-panel'),'files'],[$('#traffic'),'analytics']]) {
       for (const field of container.querySelectorAll('input:not([type=hidden]),textarea,select')) {
         const name=field.labels?.[0];
         const raw=name ? [...name.childNodes].filter(n=>n.nodeType===3 || n.nodeName==='SPAN').map(n=>n.textContent.trim()).join(' ').trim() : '';

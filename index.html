@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' data:; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js; connect-src 'self' https://ebufvcuxcypoxwbvcbjg.supabase.co">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ethan {MqMr} on GitHub, Instagram, YouTube, X and Discord.">
+  <meta name="description" content="Explore Ethan {MqMr}’s projects — Instagram replica, MqR Calculator and Matte — and find his social profiles.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Ethan {MqMr}">
   <meta property="og:description" content="Around the internet.">
@@ -19,9 +19,10 @@
   <title>Ethan {MqMr};</title>
   <link rel="icon" href="profiles/mqmr.webp" type="image/webp">
   <link rel="preconnect" href="https://ebufvcuxcypoxwbvcbjg.supabase.co" crossorigin>
-  <link rel="stylesheet" href="profile.css?v=6ff99ae37c81">
-  <script type="module" src="access.js?v=6ff99ae37c81"></script>
-  <script type="module" src="profile-page.js?v=6ff99ae37c81"></script>
+  <link rel="stylesheet" href="profile.css?v=1e3362dac7e0">
+  <link rel="stylesheet" href="showcase.css?v=1e3362dac7e0">
+  <script type="module" src="access.js?v=1e3362dac7e0"></script>
+  <script type="module" src="profile-page.js?v=1e3362dac7e0"></script>
 </head>
 <body class="profile-design">
   <div class="site profile-home">
@@ -34,7 +35,8 @@
       </div>
     </header>
 
-    <main class="layout">
+    <main class="showcase" aria-label="Profile and projects" aria-roledescription="carousel">
+      <div class="layout" id="profile-slide">
       <section class="intro" aria-labelledby="name">
 
         <button type="button" class="profile-avatar" aria-label="Show next account photo" disabled>
@@ -74,6 +76,11 @@
         <p role="status">Social profiles couldn’t load.</p>
         <button type="button" class="connect-button">Try again</button>
       </div>
+      </div>
+      <div id="project-slide" hidden></div>
+      <nav id="project-rail" aria-label="Profile and projects" hidden></nav>
+      <div class="project-pages" hidden></div>
+      <div id="slide-label" class="sr-project" role="status"></div>
     </main>
     <footer class="profile-footer">
       <span class="profile-signature"></span>

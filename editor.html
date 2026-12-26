@@ -7,12 +7,13 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin Panel · MqR</title>
   <link rel="preconnect" href="https://ebufvcuxcypoxwbvcbjg.supabase.co" crossorigin>
-  <link rel="stylesheet" href="profile.css?v=6ff99ae37c81">
-  <link rel="stylesheet" href="connect.css?v=6ff99ae37c81">
-  <link rel="stylesheet" href="studio.css?v=6ff99ae37c81">
-  <link rel="stylesheet" href="workspace-frame.css?v=6ff99ae37c81">
-  <script type="module" src="workspace-frame.js?v=6ff99ae37c81"></script>
-  <script type="module" src="editor.js?v=6ff99ae37c81"></script>
+  <link rel="stylesheet" href="profile.css?v=1e3362dac7e0">
+  <link rel="stylesheet" href="connect.css?v=1e3362dac7e0">
+  <link rel="stylesheet" href="showcase.css?v=1e3362dac7e0">
+  <link rel="stylesheet" href="studio.css?v=1e3362dac7e0">
+  <link rel="stylesheet" href="workspace-frame.css?v=1e3362dac7e0">
+  <script type="module" src="workspace-frame.js?v=1e3362dac7e0"></script>
+  <script type="module" src="editor.js?v=1e3362dac7e0"></script>
 </head>
 <body class="studio">
   <div class="workspace-surface">
@@ -146,7 +147,13 @@
           <label class="check-row"><input data-fx="arrow" type="checkbox"> Arrow glide</label>
           <div id="edit-links"></div>
         </fieldset>
+        <fieldset id="edit-projects" hidden>
+          <legend>Project carousel</legend>
+          <label class="check-row"><input type="checkbox" id="autoplay-projects"> Rotate after 30 seconds of inactivity</label>
+          <div id="project-fields"></div>
+        </fieldset>
       </form>
+      <section id="project-preview" hidden aria-label="Project preview"></section>
             <section class="appearance-preview" aria-label="Live preview">
               <div class="preview-tools"><span>Live preview</span>
                 <label class="check-row"><input id="phone-preview-toggle" type="checkbox"> Phone</label>

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {normalizeProjects, projects} from '../projects.js';
 import assert from 'node:assert/strict';
 import { normalizeAppearance, titleText } from '../profile-appearance.js';
 import { presetPalette, presetTextKeys, themePresets } from '../profile-themes.js';
@@ -124,4 +125,34 @@ test('experimental effects are opt-in and shared background settings can be disa
   const effects = {typing:true,glow:true,tilt:true,arrow:true,ripple:true,dots:false,spotlight:false};
   assert.deepEqual(normalizeAppearance({effects}).effects,effects);
   assert.deepEqual(normalizeAppearance({effects:{glow:'false',other:true}}).effects,normalizeAppearance().effects);
+});
+
+
+test('the carousel works with old profiles and keeps a stable order for partial edits', () => {
+  const start = normalizeProjects();
+  assert.deepEqual(start.order, ['instagram','calculator','matte']);
+  assert.equal(start.autoplay, true);
+  assert.ok(start.order.every(key=>start[key].enabled));
+  const saved = normalizeProjects({
+    order:['matte','matte','fake','constructor',['instagram']], autoplay:false,
+    matte:{title:'Shade',art:'Matte.webp',accent:'#ec8a11'}, calculator:{enabled:false}
+  },true);
+  assert.deepEqual(saved.order,['matte','instagram','calculator']);
+  assert.equal(saved.matte.title,'Shade');
+  assert.equal(saved.matte.art,'Matte.webp');
+  assert.equal(saved.calculator.enabled,false);
+  assert.equal(saved.autoplay,false);
+  assert.deepEqual(normalizeProjects(saved,true),saved);
+});
+
+test('project settings reject unsafe URLs on save and safely fall back on read', () => {
+  for (const href of ['javascript:alert(0)','data:text/plain,x','http://example.org','https://name@example.org']) {
+    assert.throws(()=>normalizeProjects({matte:{href}},true),/destination/);
+    assert.equal(normalizeProjects({matte:{href}}).matte.href,projects.matte.href);
+  }
+  assert.throws(()=>normalizeProjects({calculator:{source:'https://github.com.example.org/'}},true),/github/);
+  assert.throws(()=>normalizeProjects({instagram:{title:' '}},true),/project name/);
+  const safe = normalizeProjects({instagram:{accent:['#abcdef'],art:'../private'}});
+  assert.equal(safe.instagram.accent,projects.instagram.accent);
+  assert.equal(safe.instagram.art,projects.instagram.art);
 });

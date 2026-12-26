@@ -1,0 +1,57 @@
+const base = 'https://github.com/MqMrMqR/';
+export const projects = {
+  instagram: {
+    title: 'Instagram replica', label: 'iOS 17+  /  SwiftUI',
+    description: 'Switch accounts, build a feed and write both sides of a conversation. Everything stays on your iPhone.',
+    action: 'Download IPA', href: base + 'Instagram-replica/releases/latest/download/Instagram-replica.ipa',
+    source: base + 'Instagram-replica', accent: '#ff5989', art: 'instagram.jpg', demo: 'Explore the app',
+    note: 'Unofficial project. The IPA requires signing.'
+  },
+  calculator: {
+    title: 'MqR Calculator', label: 'Web  /  Scientific & symbolic',
+    description: 'A 50-key scientific calculator that shows its work. Factor expressions and follow each step on a dot-matrix display.',
+    action: 'Open calculator', href: 'https://mqmrmqr.github.io/MqR-Calculator/?edition=MqR',
+    source: base + 'MqR-Calculator', accent: '#b0d752', art: 'Calculator.png', demo: 'Worked example',
+    note: 'Runs in your browser. Also available offline.'
+  },
+  matte: {
+    title: 'Matte', label: 'Windows 10 & 11  /  Rust',
+    description: 'Hide a scoreboard or toolbar behind a movable mask. Lock it in place or black out an entire display.',
+    action: 'Download for Windows', href: base + 'Matte/releases/latest/download/Matte-Setup-x64.msi',
+    source: base + 'Matte', accent: '#ff794c', art: 'Matte-Key.webp', demo: 'Try Matte',
+    note: 'Windows x64 · MSI installer'
+  }
+};
+export const fields = {
+  title: ['Project name',36], label: ['Platform & technology',52], description: ['Description',220],
+  action: ['Button text',32], href: ['Destination URL',400], source: ['GitHub URL',400], note: ['Link caption',90]
+};
+
+export function normalizeProjects(raw, strict = false) {
+  const result = { order: [], autoplay: raw?.autoplay !== false };
+  for (const id of [...(Array.isArray(raw?.order) ? raw.order : []), ...Object.keys(projects)]) {
+    if (typeof id !== 'string' || !Object.hasOwn(projects,id) || result.order.includes(id)) continue;
+    result.order.push(id);
+    const item = raw?.[id];
+    const defaults = projects[id];
+    const record = result[id] = {
+      enabled: item?.enabled !== false,
+      accent: typeof item?.accent === 'string' && /^#[a-f0-9]{6}$/i.test(item?.accent) ? item.accent : defaults.accent,
+      art: id === 'matte' && item?.art === 'Matte.webp' ? item.art : defaults.art
+    };
+    for (const [key,[label,max]] of Object.entries(fields)) {
+      const value = typeof item?.[key] === 'string' ? item[key].trim() : defaults[key];
+      let valid = value.length <= max && (value.length || key === 'note');
+      if (key === 'href' || key === 'source') {
+        try {
+          const u = new URL(value);
+          valid = valid && u.protocol === 'https:' && !u.username && !u.password &&
+            (key !== 'source' || u.origin === 'https://github.com');
+        } catch { valid = false; }
+      }
+      if (!valid && strict) throw Error(defaults.title + ' — check the ' + label.toLowerCase() + '.');
+      record[key] = valid ? value : defaults[key];
+    }
+  }
+  return result;
+}

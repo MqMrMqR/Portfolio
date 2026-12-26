@@ -1,8 +1,10 @@
-import { enter, saveMotion } from './page-motion.js?v=6ff99ae37c81';
-import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=6ff99ae37c81';
-import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=6ff99ae37c81';
-import { bindProfileDetails } from './profile-details.js?v=6ff99ae37c81';
-import { cursorTrail } from './cursor-trail.js?v=6ff99ae37c81';
+import { enter, saveMotion } from './page-motion.js?v=1e3362dac7e0';
+import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=1e3362dac7e0';
+import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=1e3362dac7e0';
+import { bindProfileDetails } from './profile-details.js?v=1e3362dac7e0';
+import { cursorTrail } from './cursor-trail.js?v=1e3362dac7e0';
+
+import { createShowcase } from './showcase.js?v=1e3362dac7e0';
 
 const site = document.querySelector('.profile-home');
 function track(platform,action) {
@@ -101,6 +103,8 @@ function finishLoading() {
   profiles.removeAttribute('aria-busy');
 }
 
+const showcase = createShowcase(site);
+
 function renderProfile(record) {
   const { profile } = record;
   clearTimeout(fallback);
@@ -132,6 +136,7 @@ function renderProfile(record) {
   updateProfileDetails(profile.name,profile.appearance.footer);
   revision = record.revision;
   finishLoading();
+  showcase.update(profile.projects);
 }
 
 async function refreshProfile(retry = true) {
@@ -150,6 +155,7 @@ async function refreshProfile(retry = true) {
       if (retry) retryTimer = setTimeout(() => refreshProfile(false), 600);
       else {
         finishLoading();
+        showcase.update();
         profiles.hidden = true;
         loadError.hidden = false;
       }
