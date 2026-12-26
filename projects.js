@@ -1,11 +1,11 @@
-import { tempSettings } from './temp.js?v=290f46af3d21';
+import { tempSettings } from './temp.js?v=bdcfeb6db8ef';
 const base = 'https://github.com/MqMrMqR/';
 export const projects = {
   instagram: {
     title: 'Instagram replica', label: 'iOS 17+  /  SwiftUI',
     description: 'Switch accounts, build a feed and write both sides of a conversation. Everything stays on your iPhone.',
     action: 'Download IPA', href: base + 'Instagram-replica/releases/latest/download/Instagram-replica.ipa',
-    source: base + 'Instagram-replica', accent: '#ff5989', art: 'instagram.jpg', demo: 'App screens',
+    source: base + 'Instagram-replica', accent: '#ff5989', art: 'ios/cover.webp', demo: 'App screens',
     note: 'Unofficial project. The IPA requires signing.'
   },
   calculator: {

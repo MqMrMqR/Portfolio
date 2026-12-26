@@ -1,4 +1,4 @@
-import { request } from './connect.js?v=290f46af3d21';
+import { request } from './connect.js?v=bdcfeb6db8ef';
 
 const MiB = 1024 * 1024;
 const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});

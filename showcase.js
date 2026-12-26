@@ -1,7 +1,7 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=290f46af3d21';
-import { projects, normalizeProjects } from './projects.js?v=290f46af3d21';
-import { blackoutControl } from './matte-demo.js?v=290f46af3d21';
-import { renderDemo } from './project-demos.js?v=290f46af3d21';
+import { engagement, pointerEffects, cinematic } from './project-effects.js?v=bdcfeb6db8ef';
+import { projects, normalizeProjects } from './projects.js?v=bdcfeb6db8ef';
+import { blackoutControl } from './matte-demo.js?v=bdcfeb6db8ef';
+import { renderDemo } from './project-demos.js?v=bdcfeb6db8ef';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {
@@ -44,9 +44,11 @@ export function cover(id, item) {
   copy.append(label,title,desc,actions,create('small','project-note',item.note));
   if(id==='instagram') {
     const phones=control('View original app screens','phone-pair',null);
-    for (const file of ['Inbox','Home']) {
+    for (const file of ['inbox','home']) {
       const shot=create('img');
-      shot.src='projects/'+file+'.png';
+      shot.src='projects/ios/'+file+'.webp';
+      shot.width=1206;
+      shot.height=2622;
       shot.alt='';
       shot.draggable=false;
       phones.append(shot);

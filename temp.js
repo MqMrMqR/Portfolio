@@ -1,6 +1,6 @@
 export const groups = {
-  'Matte': { presets:'Quick masks for the scoreboard and cinema bars' },
-  'Instagram replica': { zoom:'Open original screenshots at a larger size' }
+  'Matte': { presets:'Show quick-add buttons for scoreboard and cinema masks' },
+  'Instagram replica': { zoom:'Enlarge iOS screenshots and recordings' }
 };
 
 export function tempSettings(input) {

@@ -1,0 +1,5 @@
+body { margin:0; background:#13040f; color:#f7eaf1; font:1rem/1.6 system-ui,sans-serif; }
+main { width:min(88%,46rem); margin:4rem auto; }
+a { color:#ff93b6; text-underline-offset:.18em; }
+ul { list-style:none; padding:0; }
+li { padding:.75rem 0; border-top:1px solid #ffffff24; overflow-wrap:anywhere; }

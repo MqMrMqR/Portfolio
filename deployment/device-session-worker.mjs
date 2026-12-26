@@ -78,8 +78,14 @@ async function publicSite(request, url, assets) {
     ['/Stealth', '/Stealth/'].includes(url.pathname) ? '/Stealth/index.html' : url.pathname;
   const asset = new URL(siteOrigin);
   asset.pathname = path;
-  const result = await assets.fetch(new Request(asset, { method: request.method }));
-  if (!result.ok && result.status !== 404) return upstream;
+  // The iOS gallery needs byte-range requests for seeking on mobile.
+  const headers = new Headers();
+  const range = request.headers.get('Range');
+  if (range && /^bytes=\d*-\d*$/i.test(range) && /^\/projects\/ios\/[a-z]+\.mp4$/.test(path)) {
+    headers.set('Range', range);
+  }
+  const result = await assets.fetch(new Request(asset, { method: request.method, headers }));
+  if (!result.ok && result.status !== 404 && result.status !== 416) return upstream;
   const response = new Response(result.body, result);
   response.headers.set('Cache-Control', 'no-store');
   response.headers.set('X-MqR-Source', 'static-fallback');

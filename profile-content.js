@@ -1,8 +1,8 @@
-import { isLocalPreview } from './preview-mode.js?v=290f46af3d21';
-import { url, publishableKey } from './mail-access.js?v=290f46af3d21';
-import { normalizeAppearance } from './profile-appearance.js?v=290f46af3d21';
+import { isLocalPreview } from './preview-mode.js?v=bdcfeb6db8ef';
+import { url, publishableKey } from './mail-access.js?v=bdcfeb6db8ef';
+import { normalizeAppearance } from './profile-appearance.js?v=bdcfeb6db8ef';
 
-import { normalizeProjects } from './projects.js?v=290f46af3d21';
+import { normalizeProjects } from './projects.js?v=bdcfeb6db8ef';
 
 const storageKey = 'mqr-profile-preview';
 export const profileChangeKey = 'mqr-profile-published';

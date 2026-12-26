@@ -67,6 +67,22 @@ test('TLS failure serves the public release only, preserving protections and exp
   assert.deepEqual(paths,['/index.html','/Stealth/index.html','/inbox.html']);
 });
 
+test('gallery playback can seek without passing cookies or arbitrary headers to static assets',async()=>{
+  globalThis.fetch=async()=>new Response('Unavailable',{status:526});
+  const send=path=>proxy.fetch(new Request('https://mqmr.bio'+path,{headers:{
+    Cookie:'private=1',Authorization:'Bearer fixture',Range:'bytes=10-14'
+  }}),{ASSETS:{fetch:async req=>{
+    const media=path.endsWith('.mp4');
+    assert.deepEqual([...req.headers],media?[['range','bytes=10-14']]:[]);
+    return media?new Response('video',{status:206,headers:{'Content-Range':'bytes 10-14/50'}}):new Response('page');
+  }}});
+  const clip=await send('/projects/ios/feed.mp4');
+  assert.equal(clip.status,206);
+  assert.equal(clip.headers.get('Content-Range'),'bytes 10-14/50');
+  assert.equal(await clip.text(),'video');
+  assert.equal((await send('/index.html')).status,200);
+});
+
 test('only the HTTP-01 challenge path goes to Pages over HTTP, with no request credentials',async()=>{
   const token='a'.repeat(43);
   const path='/.well-known/acme-challenge/'+token;

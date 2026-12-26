@@ -1,17 +1,17 @@
-import { enter, saveMotion } from './page-motion.js?v=290f46af3d21';
-import { createStudio } from './studio.js?v=290f46af3d21';
-import { isLocalPreview } from './preview-mode.js?v=290f46af3d21';
-import { manageTraffic } from './traffic.js?v=290f46af3d21';
-import { manageConnect } from './connect-admin.js?v=290f46af3d21';
-import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=290f46af3d21';
-import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=290f46af3d21';
-import { manageDevices } from './device-client.js?v=290f46af3d21';
-import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=290f46af3d21';
-import { bindProfileDetails } from './profile-details.js?v=290f46af3d21';
-import { cursorTrail } from './cursor-trail.js?v=290f46af3d21';
-import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=290f46af3d21';
+import { enter, saveMotion } from './page-motion.js?v=bdcfeb6db8ef';
+import { createStudio } from './studio.js?v=bdcfeb6db8ef';
+import { isLocalPreview } from './preview-mode.js?v=bdcfeb6db8ef';
+import { manageTraffic } from './traffic.js?v=bdcfeb6db8ef';
+import { manageConnect } from './connect-admin.js?v=bdcfeb6db8ef';
+import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=bdcfeb6db8ef';
+import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=bdcfeb6db8ef';
+import { manageDevices } from './device-client.js?v=bdcfeb6db8ef';
+import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=bdcfeb6db8ef';
+import { bindProfileDetails } from './profile-details.js?v=bdcfeb6db8ef';
+import { cursorTrail } from './cursor-trail.js?v=bdcfeb6db8ef';
+import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=bdcfeb6db8ef';
 
-import { projectEditor } from './project-editor.js?v=290f46af3d21';
+import { projectEditor } from './project-editor.js?v=bdcfeb6db8ef';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#profile-editor');

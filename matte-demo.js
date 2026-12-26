@@ -1,4 +1,4 @@
-import { drive } from './road.js?v=290f46af3d21';
+import { drive } from './road.js?v=bdcfeb6db8ef';
 const shapes = {
   Fade:[{opacity:0},{opacity:1}],
   Wipe:['inset(0 100% 0 0)','inset(0 0% 0 0)'],
@@ -125,19 +125,42 @@ export function matteDemo(hero,blackout,schedule,options){
     env.value='photo';drawScene();
     hint.textContent='Local preview only';
   };
+  const limit=4;
+  const quick=[];
   if(options.presets){
-    const menu=document.createElement('select');
-    menu.setAttribute('aria-label','Quick masks');
-    for(const [label,key] of [['Quick masks',''],['Scoreboard','score'],['Cinema bars','bars']]) menu.add(new Option(label,key));
-    menu.onchange=()=>{
-      if(!menu.value)return;
-      const before=snapshot();
-      const slots=menu.value==='score'?[[.03,.03,.26,.13]]:[[0,0,1,.12],[0,.88,1,.12]];
-      masks=slots.map(([x,y,w,h])=>({id:++serial,x,y,w,h,color:'#000000',opacity:100,locked:false}));
-      raw=false;selected=masks[0];render();remember(before);
-      menu.value='';
-    };
-    $('.motion-picks').append(menu);
+    const row=document.createElement('div');
+    row.className='quick-masks';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-label','Quick masks');
+    row.innerHTML='<span>Quick masks</span><small aria-live="polite"></small>';
+    for(const [label,slots] of [
+      ['Scoreboard',[['score',.03,.03,.26,.13]]],
+      ['Cinema bars',[['top',0,0,1,.12],['bottom',0,.88,1,.12]]]
+    ]){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=label;
+      // Keep a moved, recolored or locked preset. Restore only the missing parts.
+      const missing=()=>slots.filter(([part])=>!masks.some(m=>m.part===part));
+      button.onclick=()=>{
+        const parts=missing();
+        if(raw||drag||!parts.length||parts.length+masks.length>limit)return;
+        const additions=parts.map(([part,x,y,w,h])=>({part,x,y,w,h}));
+        insertMasks(additions);
+      };
+      quick.push(()=>{
+        const count=missing().length;
+        const full=masks.length+count>limit;
+        button.disabled=!count||full||raw;
+        button.classList.toggle('added',!count);
+        button.title=!count?'Already added':raw?'Return to After to edit':full?
+          'Requires '+count+' open mask slots':'Add '+label.toLowerCase();
+        button.setAttribute('aria-label',label+' · '+button.title);
+        row.querySelector('small').textContent=masks.length+' / '+limit;
+      });
+      row.append(button);
+    }
+    $('.motion-picks').before(row);
   }
   function snapshot(){return JSON.stringify({masks,selected:selected?.id});}
   function remember(before){
@@ -179,7 +202,8 @@ export function matteDemo(hero,blackout,schedule,options){
     lock.checked=selected?.locked||false;
     $('.mask-options output').value=slider.value+'%';
     $('.mask-options').inert=!selected||raw;
-    add.disabled=raw||masks.length>=4;
+    add.disabled=raw||masks.length>=limit;
+    for(const update of quick)update();
     remove.disabled=raw||!selected;
     compare.disabled=!masks.length;
     compare.textContent=raw?'After':'Before';
@@ -222,13 +246,18 @@ export function matteDemo(hero,blackout,schedule,options){
     };
     input.onchange=()=>{remember(editSnapshot);editSnapshot=null;};
   }
-  add.onclick=()=>{
-    if(masks.length>=4)return;
+  function insertMasks(slots){
+    if(raw||drag||masks.length+slots.length>limit)return;
     const before=snapshot();
-    selected={id:++serial,x:[.36,.13,.58,.34][masks.length],y:[.37,.16,.56,.64][masks.length],
-      w:.28,h:.26,color:'#000000',opacity:100,locked:false};
-    masks.push(selected);render();remember(before);transition(nodes.get(selected.id),maskFX,true);
-  };
+    const additions=slots.map(slot=>({...slot,id:++serial,color:'#000000',opacity:100,locked:false}));
+    masks.push(...additions);
+    selected=additions[0];
+    render();
+    remember(before);
+    for(const m of additions)transition(nodes.get(m.id),maskFX,true);
+  }
+  add.onclick=()=>insertMasks([{x:[.36,.13,.58,.34][masks.length],
+    y:[.37,.16,.56,.64][masks.length],w:.28,h:.26}]);
   remove.onclick=()=>{
     if(!selected)return;
     const before=snapshot();
