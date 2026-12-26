@@ -148,7 +148,7 @@ export function bindPointer(surface, { magnetic = true } = {}) {
   surface.addEventListener('pointerdown', event => {
     if (event.target.closest('.preview-surface') && !surface.matches('.preview-surface')) return;
     if (event.button!==0 || !event.isPrimary || !surface.closest('[data-effects~=ripple]') ||
-        event.target.closest('input,select,textarea,dialog,[contenteditable]') ||
+        event.target.closest('input,select,textarea,dialog,[contenteditable],.machine') ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dot = document.createElement('i');
     dot.className = 'click-wave';

@@ -1,7 +1,7 @@
-import { mountTemp } from './temp.js?v=f6201ddaeb35';
-import { bindTitleMotion } from './project-effects.js?v=f6201ddaeb35';
-import { motionVersion, fields, normalizeProjects, projects, titleMotions, projectTitleMotions } from './projects.js?v=f6201ddaeb35';
-import { cover, setTheme } from './showcase.js?v=f6201ddaeb35';
+import { mountTemp } from './temp.js?v=88f4d7664c74';
+import { bindTitleMotion, titleIntro } from './project-effects.js?v=88f4d7664c74';
+import { motionVersion, fields, normalizeProjects, projects, homeIntros, titleIntros, titleMotions, projectTitleMotions } from './projects.js?v=88f4d7664c74';
+import { cover, setTheme } from './showcase.js?v=88f4d7664c74';
 
 export function projectEditor() {
   const list = document.querySelector('#project-fields');
@@ -14,6 +14,8 @@ export function projectEditor() {
   function choices(select,items){
     for(const [key,label] of Object.entries(items))select.add(new Option(label,key));
   }
+  const intro=document.querySelector('#home-title-intro');
+  choices(intro,homeIntros);
   choices(home,{braces:'Interactive braces',...titleMotions});
   function previewHome(){
     document.querySelector('#edit-title-preview').dataset.titleMotion=home.value;
@@ -21,7 +23,7 @@ export function projectEditor() {
   home.addEventListener('input',previewHome);
   let active;
   function read() {
-    const data = { motionVersion, homeMotion:home.value, temp:temp.read(), autoplay: autoplay.checked, order: [] };
+    const data = { motionVersion, homeIntro:intro.value, homeMotion:home.value, temp:temp.read(), autoplay: autoplay.checked, order: [] };
     for (const row of list.children) {
       const id = row.dataset.id;
       data.order.push(id);
@@ -45,6 +47,7 @@ export function projectEditor() {
     }
     setTheme(surface,active,data[active]);
     surface.replaceChildren(cover(active,data[active]));
+    titleIntro(surface.querySelector('.project-title'),data[active].intro,data[active].motion);
   }
   function rowFor(id,item) {
     const row = document.createElement('details');
@@ -90,6 +93,10 @@ export function projectEditor() {
     const motion=row.querySelector('[data-key=motion]');
     choices(motion,projectTitleMotions);
     motion.value=item.motion;
+    row.insertAdjacentHTML('beforeend','<label>Title intro<select data-key="intro"></select></label>');
+    const entrance=row.querySelector('[data-key=intro]');
+    choices(entrance,titleIntros);
+    entrance.value=item.intro;
     if (id==='matte') {
       row.insertAdjacentHTML('beforeend','<label>Cover image<select data-key="art">'+
         '<option value="Matte-Key.webp">Keyboard</option><option value="Matte.webp">Laptop</option></select></label>');
@@ -101,6 +108,7 @@ export function projectEditor() {
     const data = normalizeProjects(value);
     active ||= data.order[0];
     home.value=data.homeMotion;
+    intro.value=data.homeIntro;
     previewHome();
     temp.show(data.temp);
     autoplay.checked = data.autoplay;

@@ -15,7 +15,7 @@ export function pointerStroke(start,end){
 // Sweep through the rotated word in its own coordinate system. A fast pointer
 // can cross an entire formula between frames. Grazing a corner transfers spin.
 export function kickEquation(item,stroke,time){
-  if(!stroke||stroke.speed<205||time<(item.cooldown||0))return;
+  if(!stroke||stroke.speed<205)return;
   const {start,dx,dy,distance,speed}=stroke;
   const angle=item.angle+.09*Math.sin(item.phase+time*.48)+(item.rotation||0);
   const c=Math.cos(angle),s=Math.sin(angle);
@@ -37,13 +37,17 @@ export function kickEquation(item,stroke,time){
     if(near>far)return;
   }
   const ux=dx/distance,uy=dy/distance;
-  const approach=speed-item.dx*ux-item.dy*uy;
+  const along=item.dx*ux+item.dy*uy;
+  // Ignore repeated samples of one shove, never a return stroke.
+  if(time<(item.cooldown||0)&&along>=0)return;
+  const approach=speed-Math.max(0,along);
   if(approach<185)return;
   const mass=clamp(Math.sqrt(halfWidth*halfHeight/1050),.74,1.48);
   const impulse=1580*(1-Math.exp(-(approach-185)/1600))/mass;
   const lever=(x*uy-y*ux)/Math.hypot(halfWidth,halfHeight);
-  item.dx=item.dx*.48+ux*impulse;
-  item.dy=item.dy*.48+uy*impulse;
+  const transfer=Math.min(1850,impulse+Math.max(0,along)*.78);
+  item.dx=(item.dx-along*ux)*.37+ux*transfer;
+  item.dy=(item.dy-along*uy)*.37+uy*transfer;
   item.omega=clamp((item.omega||0)*.35+lever*impulse*.007,-6,6);
   item.hit=clamp(impulse/650,.25,1);
   item.cooldown=time+.115;
@@ -74,26 +78,12 @@ function equations(ctx,w,h){
       item.rotation+=item.omega*dt;
       item.hit*=Math.exp(-3.5*dt);
       const angle=item.angle+.09*Math.sin(phase+time*.48)+item.rotation;
-      const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
-      const rx=c*halfWidth+s*size*.48,ry=s*halfWidth+c*size*.48;
-      // Hard hits rebound off the rim. Normal drift is free to leave the frame.
-      if((item.x<rx && item.dx< -95)||(item.x>w-rx && item.dx>95)){
-        item.dx*=-.54;
-        item.omega*=-.6;
-      }
-      if((item.y<ry && item.dy< -95)||(item.y>h-ry && item.dy>95)){
-        item.dy*=-.54;
-        item.omega*=-.6;
-      }
+      // Carry momentum through the far side, once the whole word is outside.
       const reach=halfWidth+size;
-      if(item.y< -reach||item.y>h+reach){
-        item.y=item.y<0?h+reach:-reach;
-        item.x=random(0,w);
-        item.vx=random(-18,18);
-        item.vy=Math.sign(h/2-item.y)*random(10,23);
-      }
-      if(item.x< -reach)item.x=w+reach;
-      if(item.x>w+reach)item.x=-reach;
+      if(item.y< -reach)item.y+=h+reach*2;
+      if(item.y>h+reach)item.y-=h+reach*2;
+      if(item.x< -reach)item.x+=w+reach*2;
+      if(item.x>w+reach)item.x-=w+reach*2;
       ctx.save();
       ctx.translate(item.x,item.y);
       ctx.rotate(angle);
@@ -122,7 +112,7 @@ const bands=[
 ];
 // Project each stroke onto adjacent cross-sections. The slit travels with
 // the material, so an angled or curved stroke can continue an earlier cut.
-export function cutSilk(part,points,stroke,time){
+export function cutSilk(part,points,stroke,time,w=Infinity,h=Infinity){
   if(!stroke||time<part.until)return;
   const {start,dx,dy,distance}=stroke;
   let touched=false;
@@ -145,6 +135,14 @@ export function cutSilk(part,points,stroke,time){
       }
     }
     if(high<low)continue;
+    // At the frame edge the rest of the strip is unreachable. A stroke
+    // that reaches that edge has crossed the entire visible width.
+    const clipped=k=>{
+      const x=p.x+p.nx*k,y=p.y+p.ny*k;
+      return Number.isFinite(w)&&(x<4||y<4||x>w-4||y>h-4);
+    };
+    if(clipped(low))low=-1;
+    if(clipped(high))high=1;
     const cut=part.cuts[n];
     if(cut && time-cut.time<1.45 && cut.high>=low && cut.low<=high){
       low=Math.min(cut.low,low);
@@ -241,7 +239,7 @@ function ribbons(ctx,w,h){
   const scale=Math.min(h,w*.92);
   // Motion paths and speed are independent of the carousel's idle timer.
   const paths=[
-    [.58,.84,1.29,-.54,.128,2.85,.086,.92],
+    [.58,.785,1.29,-.54,.11,2.85,.078,.92],
     [.16,.08,.92,.29,.084,.26,.043,.67],
     [.99,.39,.62,.84,.105,4.5,.062,.74],
     [.0,.72,.54,-.61,.075,1.2,.037,.64],
@@ -253,7 +251,7 @@ function ribbons(ctx,w,h){
   }));
   let nextArrival=8;
   return (time,dt,strokes)=>{
-    if(time>=nextArrival && pieces.length<9){
+    if(time>=nextArrival && pieces.length>0 && pieces.length<9){
       const seed=pieces[Math.floor(random(0,pieces.length))];
       const dir=Math.random()<.5?1:-1;
       pieces.push({...seed,x:dir>0?-seed.length/2:w+seed.length/2,y:random(.1,.9)*h,
@@ -263,6 +261,10 @@ function ribbons(ctx,w,h){
     for(let i=pieces.length-1;i>=0;i--){
       const part=pieces[i];
       const {phase,width,length,slope,wave,lo,hi}=part;
+      if(part.fade!=null){
+        part.light*=Math.exp(-6*dt);
+        if(part.light<.02){pieces.splice(i,1);continue;}
+      }
       part.x+=dt*(part.speed+part.dx);
       part.y+=dt*(part.rise+part.dy);
       part.dx*=Math.exp(-2*dt);
@@ -272,7 +274,7 @@ function ribbons(ctx,w,h){
       const leavingLeft=part.x+(hi-.5)*length< -pad;
       const beyondY=Math.abs(part.y-h/2)>h/2+pad+Math.abs(slope)/2;
       if(leavingRight||leavingLeft||beyondY){
-        if(pieces.length>paths.length){pieces.splice(i,1);continue;}
+        if(pieces.length>paths.length || part.fade!=null){pieces.splice(i,1);continue;}
         part.lo=0;part.hi=1;part.cuts={};
         part.x=part.speed>0?-length/2-pad:w+length/2+pad;
         part.y=random(.04,.96)*h;
@@ -304,13 +306,17 @@ function ribbons(ctx,w,h){
         points.push({x,y,t,u,spread,angle,nx:-Math.sin(angle)*spread,ny:Math.cos(angle)*spread});
       }
       let hit;
-      for(const stroke of strokes){
-        hit=cutSilk(part,points,stroke,time);
+      if(part.fade==null && pieces.length<18)for(const stroke of strokes){
+        hit=cutSilk(part,points,stroke,time,w,h);
         if(hit)break;
       }
       drawSilk(ctx,points,part,time);
-      if(hit && pieces.length<12 && hi-lo>.18){
+      if(hit && hi-lo>.075){
         part.cuts={};
+        if(pieces.length>=12){
+          const oldest=pieces.find(p=>p!==part && p.separated!=null && p.fade==null);
+          if(oldest)oldest.fade=time;
+        }
         // Keep both portions alive. A short impulse separates the new ends,
         // then they drift away at different speeds and leave the frame.
         const dx=93*Math.cos(hit.angle),dy=93*Math.sin(hit.angle);
@@ -324,66 +330,81 @@ function ribbons(ctx,w,h){
 }
 
 export function projectBackground(site){
-  const canvas=document.createElement('canvas');
   const frameLayer=document.createElement('div');
   frameLayer.className='project-atmosphere';
-  canvas.className='project-background';
-  canvas.setAttribute('aria-hidden','true');
-  frameLayer.append(canvas);
+  frameLayer.setAttribute('aria-hidden','true');
   site.prepend(frameLayer);
-  const ctx=canvas.getContext('2d');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+  const scenes=new Map();
   const strokes=[];
-  let current,draw,frame,last=0,time=0,mouse,w,h;
-  function leave(){mouse=null;strokes.length=0;}
+  let current,active,frame,last=0,mouse;
+  function leave(){mouse=null;}
+  function prepare(id){
+    const make=id==='instagram'?ribbons:id==='calculator'?equations:null;
+    if(!make)return;
+    const w=site.clientWidth,h=site.clientHeight;
+    if(!w||!h)return;
+    const cached=scenes.get(id);
+    if(cached && cached.w===w && cached.h===h)return cached;
+    // Retain the two small canvases, not a full-screen snapshot per visit.
+    const canvas=document.createElement('canvas');
+    canvas.className='project-background';
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    const maxPixels=id==='instagram'?720000:1650000;
+    const ratio=Math.min(devicePixelRatio||1,id==='instagram' ? .64 : 1.4,Math.sqrt(maxPixels/(w*h)));
+    canvas.width=Math.round(w*ratio);
+    canvas.height=Math.round(h*ratio);
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    const scene={canvas,ctx,w,h,time:0,draw:make(ctx,w,h)};
+    scene.draw(0,0,[]);
+    scenes.set(id,scene);
+    return scene;
+  }
   function tick(now){
     frame=0;
-    if(!draw||document.hidden)return;
-    // Let the compositor blend a single frame during navigation. Resume immediately
-    // if a mouse stroke arrives, without spending the transition repainting the silk.
-    const blending=last && time===0 && !mouse && now-last<310;
-    if(!blending && (!last||now-last>=15.75)){
-      const dt=last?Math.min(time===0 ? .016 : .08,(now-last)/1000):0;
+    if(!active||document.hidden)return;
+    // Let the compositor blend the prepared frame. A gesture always takes priority.
+    const waiting=last===0 && !strokes.length && now-active.shown<490;
+    const interval=strokes.length?12:current==='instagram'?29:20;
+    if(!waiting && (!last||now-last>=interval)){
+      const dt=last?Math.min(.065,(now-last)/1000):.016;
       last=now;
-      time+=dt;
-      ctx.clearRect(0,0,w,h);
-      draw(time,dt,strokes);
+      active.time+=dt;
+      active.ctx.clearRect(0,0,active.w,active.h);
+      active.draw(active.time,dt,strokes);
       strokes.length=0;
     }
     if(!reduce.matches)frame=requestAnimationFrame(tick);
   }
   function setup(){
     cancelAnimationFrame(frame);
-    draw=null;leave();
-    const make=current==='instagram'?ribbons:current==='calculator'?equations:null;
-    canvas.hidden=!make;
-    if(!make||!ctx){
-      canvas.width=canvas.height=1;
-      return;
+    leave();strokes.length=0;last=0;
+    frameLayer.getAnimations().forEach(a=>a.cancel());
+    active=prepare(current);
+    frameLayer.replaceChildren(...(active?[active.canvas]:[]));
+    if(!active)return;
+    active.shown=performance.now();
+    if(!reduce.matches){
+      frame=requestAnimationFrame(tick);
+      frameLayer.animate([{opacity:0},{opacity:1}],{duration:440,easing:'ease-out'});
     }
-    w=site.clientWidth;h=site.clientHeight;
-    if(!w||!h)return;
-    const maxPixels=current==='instagram'?890000:2000000;
-    const ratio=Math.min(devicePixelRatio||1,current==='instagram' ? .72 : 1.6,Math.sqrt(maxPixels/(w*h)));
-    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
-    ctx.setTransform(ratio,0,0,ratio,0,0);
-    last=time=0;
-    draw=make(ctx,w,h);
-    tick(performance.now());
-    if(!reduce.matches)frameLayer.animate([{opacity:0},{opacity:1}],{duration:440,easing:'ease-out'});
   }
-  new ResizeObserver(()=>{if(draw&&(site.clientWidth!==w||site.clientHeight!==h))setup();}).observe(site);
-  reduce.addEventListener('change',setup);
+  new ResizeObserver(()=>{
+    if(active&&(site.clientWidth!==active.w||site.clientHeight!==active.h))setup();
+  }).observe(site);
+  reduce.addEventListener('change',()=>{scenes.clear();setup();});
   document.addEventListener('visibilitychange',()=>{
-    if(!draw)return;
+    if(!active)return;
     cancelAnimationFrame(frame);
-    last=0;leave();
-    if(!document.hidden)tick(performance.now());
+    last=0;leave();strokes.length=0;
+    if(!document.hidden&&!reduce.matches)frame=requestAnimationFrame(tick);
   });
   return {
+    prepare,
     show(id){if(current!==id){current=id;setup();}},
     point(x,y,time){
-      if(!draw||reduce.matches)return;
+      if(!active||reduce.matches)return;
       const next={x,y,time};
       const stroke=pointerStroke(mouse,next);
       if(stroke && strokes.length<48)strokes.push(stroke);

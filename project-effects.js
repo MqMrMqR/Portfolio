@@ -1,4 +1,4 @@
-import { projectBackground } from './project-background.js?v=f6201ddaeb35';
+import { projectBackground } from './project-background.js?v=88f4d7664c74';
 
 export function engagement() {
   let active, start, elapsed=0, seenDemo=false;
@@ -36,23 +36,71 @@ export function engagement() {
   }};
 }
 
+const introFrames={
+  fade:[{opacity:0},{opacity:1}],
+  rise:[{opacity:0,translate:'0 .22em'},{opacity:1,translate:'0 0'}],
+  focus:[{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)'}],
+  reveal:[{clipPath:'inset(-25% 110% -25% -10%)'},{clipPath:'inset(-25% -10% -25% -10%)'}],
+  settle:[{opacity:0,scale:.89},{opacity:1,scale:1.018,offset:.73},{opacity:1,scale:1}]
+};
+const entrances=new WeakMap();
+
+export function titleIntro(title,intro='auto',motion){
+  if(!title)return;
+  entrances.get(title)?.forEach(animation=>animation.cancel());
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if(intro==='auto')intro=({wave:'wave',rise:'rise',focus:'focus',fade:'fade',settle:'settle',
+    float:'rise',tilt:'settle',drift:'rise',sheen:'reveal'})[motion]||'none';
+  title.classList.toggle('intro-wave',intro==='wave');
+  if(intro==='typing'||intro==='none')return;
+  const effects=[];
+  entrances.set(title,effects);
+  if(intro==='wave'){
+    const letters=title.matches('.profile-title')?title.querySelectorAll('.title-character'):waveLetters(title);
+    if(letters.length){
+      const gap=Math.min(54,920/letters.length);
+      letters.forEach((el,i)=>{
+        effects.push(el.animate([
+          {opacity:0,translate:'0 .24em',offset:0},
+          {opacity:1,translate:'0 -.135em',offset:.45},
+          {opacity:1,translate:'0 .028em',offset:.79},
+          {opacity:1,translate:'0 0'}
+        ],{duration:490,delay:70+i*gap,easing:'ease-in-out',fill:'backwards'}));
+      });
+      return;
+    }
+    intro='reveal';
+  }
+  if(Object.hasOwn(introFrames,intro))effects.push(title.animate(introFrames[intro],
+    {duration:660,easing:'cubic-bezier(.19,.72,.25,1)',fill:'backwards'}));
+}
+
 // Preserve native word wrapping, text selection and the project's second-line gradient.
 // Leave joined scripts and combining marks shaped by the browser as one run.
 function waveLetters(title){
-  const first=title.firstChild;
-  if(first?.nodeType!==Node.TEXT_NODE||!/^[ -~]+$/.test(first.data))return [];
+  const existing=title.querySelectorAll('.wave-letter');
+  if(existing.length)return Array.from(existing);
+  if(!/^[ -~]+$/.test(title.textContent))return [];
   const letters=[];
-  const fragment=document.createDocumentFragment();
-  for(const char of first.data){
-    if(char===' '){fragment.append(' ');continue;}
-    const letter=document.createElement('b');
-    letter.className='wave-letter';
-    letter.textContent=char;
-    fragment.append(letter);
-    letters.push(letter);
-  }
   title.setAttribute('aria-label',title.textContent);
-  first.replaceWith(fragment);
+  for(const parent of [title,title.querySelector('span')]){
+    const first=parent?.firstChild;
+    if(first?.nodeType!==Node.TEXT_NODE)continue;
+    const fragment=document.createDocumentFragment();
+    for(const [i,char] of Array.from(first.data).entries()){
+      if(char===' '){fragment.append(' ');continue;}
+      const letter=document.createElement('b');
+      letter.className='wave-letter';
+      letter.textContent=char;
+      if(parent!==title){
+        letter.style.setProperty('--slot',i/first.data.length);
+        letter.style.setProperty('--count',first.data.length);
+      }
+      fragment.append(letter);
+      letters.push(letter);
+    }
+    first.replaceWith(fragment);
+  }
   return letters;
 }
 
@@ -136,7 +184,7 @@ export function pointerEffects(site) {
   layer.setAttribute('aria-hidden','true');
   const background=projectBackground(site);
   site.append(layer);
-  let idle, frame;
+  let idle,frame,art;
   const allow=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
   function reset(){
     cancelAnimationFrame(frame);
@@ -144,15 +192,20 @@ export function pointerEffects(site) {
     samples.length=0;
     background.leave();
     site.removeAttribute('data-tracking');
-    site.querySelector('.phone-pair,.key-visual')?.style.removeProperty('--px');
-    site.querySelector('.phone-pair,.key-visual')?.style.removeProperty('--py');
+    art?.style.removeProperty('--px');
+    art?.style.removeProperty('--py');
+    art?.style.removeProperty('--lift');
+    art=null;
   }
   site.addEventListener('pointermove',event=>{
     if (!site.dataset.project || !allow.matches || event.pointerType==='touch') return;
     samples.push(event);
     if(samples.length>32)samples.shift();
     clearTimeout(idle);
-    idle=setTimeout(reset,1650);
+    idle=setTimeout(()=>{
+      background.leave();
+      site.removeAttribute('data-tracking');
+    },1650);
     if(frame)return;
     frame=requestAnimationFrame(()=>{
       frame=0;
@@ -161,21 +214,67 @@ export function pointerEffects(site) {
       const x=latest.clientX-area.left,y=latest.clientY-area.top;
       for(const e of samples)background.point(e.clientX-area.left,e.clientY-area.top,e.timeStamp);
       samples.length=0;
-      const art=site.querySelector('.phone-pair,.key-visual');
-      art?.style.setProperty('--px',x/area.width-.5);
-      art?.style.setProperty('--py',y/area.height-.5);
+      art??=site.querySelector(':is(.phone-pair,.key-visual,.calc-cover .machine):not(.slide-exit *):not([hidden] *)');
+      if(art?.classList.contains('machine')){
+        // Use the fixed grid cell, never the moving calculator, as the reference.
+        const rect=art.parentElement.getBoundingClientRect();
+        const cx=rect.left+art.offsetLeft+art.offsetWidth/2;
+        const cy=rect.top+art.offsetTop+art.offsetHeight/2;
+        const d=Math.hypot(latest.clientX-cx,Math.max(0,Math.abs(latest.clientY-cy)-art.offsetHeight*.32));
+        const near=Math.max(0,Math.min(1,1.35-d/(art.offsetWidth*.95)));
+        art.style.setProperty('--lift',(-9*near*near*(3-2*near)).toFixed(2)+'px');
+      }else{
+        art?.style.setProperty('--px',x/area.width-.5);
+        art?.style.setProperty('--py',y/area.height-.5);
+      }
       layer.style.setProperty('--lx',x+'px');
       layer.style.setProperty('--ly',y+'px');
       if(!site.hasAttribute('data-tracking'))site.setAttribute('data-tracking','');
     });
   },{passive:true});
-  site.addEventListener('pointerleave',reset);
+  site.addEventListener('pointerleave',event=>{
+    // Keep the last segment when a fast cut exits through the lower edge.
+    if(allow.matches && site.dataset.project==='instagram'){
+      const rect=site.getBoundingClientRect();
+      for(const p of [...samples,event])background.point(p.clientX-rect.left,p.clientY-rect.top,p.timeStamp);
+      samples.length=0;
+      cancelAnimationFrame(frame);
+      frame=0;
+      requestAnimationFrame(()=>{if(!site.matches(':hover'))reset();});
+    }else reset();
+  });
   allow.addEventListener('change',reset);
-  return id=>{
-    reset();
-    clearTitle();
-    background.show(id);
+  return {
+    prepare:background.prepare,
+    show(id){
+      reset();
+      clearTitle();
+      background.show(id);
+    }
   };
+}
+
+// Animate independent compositor properties so pointer transforms can keep
+// tracking during entry. A late image starts its own reveal only once decoded.
+export function presentArtwork(node){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const parts=node.querySelectorAll('.phone-pair img,.key-visual,.machine,.screen-dock,.matte-display');
+  parts.forEach((part,index)=>{
+    const phone=part.matches('.phone-pair img');
+    const rise=phone?(index?22:14):14;
+    const img=phone?part:part.querySelector('img');
+    const enter=()=>{
+      if(!part.isConnected||part.closest('.slide-exit,[hidden]'))return;
+      part.animate([
+        {opacity:0,translate:(phone?(index?14:-14):0)+'px '+rise+'px'},
+        {opacity:1}
+      ],{duration:phone?650:540,delay:index*55,easing:'cubic-bezier(.19,.76,.22,1)',fill:'backwards'});
+    };
+    if(img && !img.complete){
+      part.style.opacity='0';
+      img.decode().catch(()=>{}).then(()=>{part.style.removeProperty('opacity');enter();});
+    }else enter();
+  });
 }
 
 export function cinematic(node,enter) {

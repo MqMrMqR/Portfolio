@@ -21,14 +21,15 @@
     send('input');
   }
   for(const event of ['pointerdown','keydown','paste']) document.addEventListener(event,manual,true);
-  function tap(id) {
+  function tap(id,guided=false) {
     const btn=buttons.get(id);
     if(!btn)return;
     down?.classList.remove('guide','down');
     down=btn;
-    btn.classList.add('guide','down');
+    if(guided)btn.classList.add('guide');
+    btn.classList.add('down');
     press(id);
-    setTimeout(()=>btn.classList.remove('guide','down'),375);
+    setTimeout(()=>btn.classList.remove('guide','down'),guided?375:100);
   }
   function guide(n){
     stop();
@@ -42,7 +43,7 @@
       if (rev!==token) return;
       const id=keys.shift();
       if(id) {
-        tap(id);
+        tap(id,true);
         send('guide',{key:buttons.get(id).getAttribute('aria-label')});
         timer=setTimeout(play,495);
       } else if(calculator.cas?.busy) {

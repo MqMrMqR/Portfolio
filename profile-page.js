@@ -1,10 +1,11 @@
-import { enter, saveMotion } from './page-motion.js?v=f6201ddaeb35';
-import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=f6201ddaeb35';
-import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=f6201ddaeb35';
-import { bindProfileDetails } from './profile-details.js?v=f6201ddaeb35';
-import { cursorTrail } from './cursor-trail.js?v=f6201ddaeb35';
+import { titleIntro } from './project-effects.js?v=88f4d7664c74';
+import { enter, saveMotion } from './page-motion.js?v=88f4d7664c74';
+import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=88f4d7664c74';
+import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=88f4d7664c74';
+import { bindProfileDetails } from './profile-details.js?v=88f4d7664c74';
+import { cursorTrail } from './cursor-trail.js?v=88f4d7664c74';
 
-import { createShowcase } from './showcase.js?v=f6201ddaeb35';
+import { createShowcase } from './showcase.js?v=88f4d7664c74';
 
 const site = document.querySelector('.profile-home');
 function track(platform,action) {
@@ -28,7 +29,7 @@ function replay() {
   const erase = () => {
     if (initial !== currentProfile || !letters.length || !motion.matches) {
       erasing = false;
-      renderTitle(title, currentProfile, motion.matches);
+      enterName(currentProfile);
       return;
     }
     const char = letters.pop();
@@ -45,7 +46,7 @@ title.addEventListener('keydown', event => {
 });
 function replayAccess() {
   title.tabIndex = motion.matches ? 0 : -1;
-  title.title = motion.matches ? 'Replay typing' : '';
+  title.title = motion.matches ? 'Replay title' : '';
 }
 motion.addEventListener('change', replayAccess);
 replayAccess();
@@ -82,14 +83,21 @@ list.addEventListener('auxclick',countLink);
 const originalPhotos = Object.fromEntries([...list.querySelectorAll('[data-profile]')]
   .map(anchor => [anchor.dataset.profile, anchor.querySelector('.profile-photo').getAttribute('src')]));
 
+function enterName(profile){
+  const {homeIntro='typing',homeMotion='braces'}=profile.projects||{};
+  renderTitle(title,profile,homeIntro==='typing'&&motion.matches);
+  titleIntro(title,homeIntro,homeMotion);
+}
+
 function showTitle(profile) {
   currentProfile = profile;
   const text = titleText(profile);
   const { ending: { delay } } = profile.appearance;
-  if (rendered?.text === text && rendered.delay === delay) return;
-  renderTitle(title, profile, true);
+  const intro=profile.projects?.homeIntro||'typing';
+  if (rendered?.text === text && rendered.delay === delay && rendered.intro===intro) return;
+  enterName(profile);
   document.title = text;
-  rendered = { text, delay };
+  rendered = { text, delay, intro };
 }
 
 const fallback = setTimeout(() => {
@@ -104,7 +112,7 @@ function finishLoading() {
 }
 
 const showcase = createShowcase(site,()=>{
-  if(currentProfile&&!erasing)renderTitle(title,currentProfile,motion.matches);
+  if(currentProfile&&!erasing)enterName(currentProfile);
 });
 
 function renderProfile(record) {

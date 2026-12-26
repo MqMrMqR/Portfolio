@@ -232,3 +232,31 @@ test('a diagonal slice connects adjacent sections, but separated nicks and old c
   assert.equal(cutSilk(part,points,swipe(-45,50,-45,-3),5),undefined);
   assert.equal(cutSilk({cuts:{},until:0},points,swipe(-70,0,70,0),5),undefined);
 });
+
+test('title intros have independent defaults, round-trip through the editor and reject invalid values', () => {
+  const saved=normalizeProjects({homeIntro:'none',instagram:{motion:'wave',intro:'reveal'},matte:{intro:'wave'},calculator:{intro:'settle'}});
+  assert.deepEqual([saved.homeIntro,...saved.order.map(id=>saved[id].intro)],['none','reveal','settle','wave']);
+  assert.equal(saved.instagram.motion,'wave');
+  assert.deepEqual(normalizeProjects(saved,true),saved);
+  const invalid=normalizeProjects({homeIntro:'invalid',instagram:{intro:['wave']},matte:{intro:'__proto__'}});
+  assert.deepEqual([invalid.homeIntro,...invalid.order.map(id=>invalid[id].intro)],['typing','auto','auto','auto']);
+});
+
+test('a deliberate return stroke works within the previous kick cooldown', () => {
+  const item={x:50,y:60,angle:0,phase:0,size:25,text:'sin θ',dx:0,dy:0};
+  const swipe=(x,x2)=>pointerStroke({x,y:60,time:0},{x:x2,y:60,time:30});
+  kickEquation(item,swipe(0,100),1);
+  assert.ok(item.dx>500);
+  kickEquation(item,swipe(100,0),1.04);
+  assert.ok(item.dx< -500);
+  kickEquation(item,swipe(0,100),1.08);
+  assert.ok(item.dx>500);
+});
+
+test('a stroke across all visible silk can end at the bottom edge', () => {
+  const section={x:220,y:381,nx:0,ny:60,spread:60,u:.5,t:.5};
+  const stroke=pointerStroke({x:220,y:306,time:0},{x:220,y:400,time:85});
+  const cut=h=>cutSilk({cuts:{},until:0},[{},section,{}],stroke,1,600,h);
+  assert.equal(cut(400),section);
+  assert.equal(cut(490),undefined);
+});

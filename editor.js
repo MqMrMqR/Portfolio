@@ -1,17 +1,18 @@
-import { enter, saveMotion } from './page-motion.js?v=f6201ddaeb35';
-import { createStudio } from './studio.js?v=f6201ddaeb35';
-import { isLocalPreview } from './preview-mode.js?v=f6201ddaeb35';
-import { manageTraffic } from './traffic.js?v=f6201ddaeb35';
-import { manageConnect } from './connect-admin.js?v=f6201ddaeb35';
-import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=f6201ddaeb35';
-import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=f6201ddaeb35';
-import { manageDevices } from './device-client.js?v=f6201ddaeb35';
-import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=f6201ddaeb35';
-import { bindProfileDetails } from './profile-details.js?v=f6201ddaeb35';
-import { cursorTrail } from './cursor-trail.js?v=f6201ddaeb35';
-import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=f6201ddaeb35';
+import { titleIntro } from './project-effects.js?v=88f4d7664c74';
+import { enter, saveMotion } from './page-motion.js?v=88f4d7664c74';
+import { createStudio } from './studio.js?v=88f4d7664c74';
+import { isLocalPreview } from './preview-mode.js?v=88f4d7664c74';
+import { manageTraffic } from './traffic.js?v=88f4d7664c74';
+import { manageConnect } from './connect-admin.js?v=88f4d7664c74';
+import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=88f4d7664c74';
+import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=88f4d7664c74';
+import { manageDevices } from './device-client.js?v=88f4d7664c74';
+import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=88f4d7664c74';
+import { bindProfileDetails } from './profile-details.js?v=88f4d7664c74';
+import { cursorTrail } from './cursor-trail.js?v=88f4d7664c74';
+import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=88f4d7664c74';
 
-import { projectEditor } from './project-editor.js?v=f6201ddaeb35';
+import { projectEditor } from './project-editor.js?v=88f4d7664c74';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#profile-editor');
@@ -268,7 +269,8 @@ function updatePreview(animate = false) {
   updatePresetSelection(appearance);
   renderTitle($('#edit-title-preview'), {
     name: $('#edit-name').value, handle: $('#edit-handle').value, appearance
-  }, animate);
+  }, animate && $('#home-title-intro').value==='typing');
+  if(animate)titleIntro($('#edit-title-preview'),$('#home-title-intro').value,$('#home-title-motion').value);
   $('#preview-note').textContent = $('#edit-note').value;
   for (const { input: slider, output, format } of Object.values(sliders)) {
     output.value = format(slider.valueAsNumber);
@@ -482,7 +484,7 @@ function editorSnapshot() {
 form.addEventListener('input', event => {
   if (event.target === scope || event.target.id === 'phone-preview-toggle') return;
   if (event.target.closest('#edit-projects')) portfolio.preview();
-  else updatePreview(event.target.dataset.fx === 'typing');
+  else updatePreview(event.target.dataset.fx === 'typing'||event.target.id==='home-title-intro'||event.target.id==='home-title-motion');
   setDirty(true);
   if (!saving) status.textContent = 'Unsaved changes.';
 });

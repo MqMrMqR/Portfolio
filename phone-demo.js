@@ -71,13 +71,28 @@ export function phoneDemo(hero,options,schedule){
     video?.pause();
     sync();
   }
+  let requested=0;
   function snapshot(index){
     stop();
     still=index;
     if(video)video.hidden=true;
     const [label,name]=chapter.stills[index];
-    img.src=root+name+'.webp';
-    img.alt=chapter.label+' · '+label+' in Instagram replica for iOS';
+    const sequence=++requested;
+    const source=root+name+'.webp';
+    const alt=chapter.label+' · '+label+' in Instagram replica for iOS';
+    if(!img.hasAttribute('src')){
+      img.src=source;
+      img.alt=alt;
+    }else{
+      const next=new Image();
+      next.src=source;
+      next.decode().then(()=>{
+        if(disposed||sequence!==requested)return;
+        img.src=source;
+        img.alt=alt;
+        if(!reduce.matches)img.animate([{opacity:.38},{opacity:1}],{duration:205,easing:'ease-out'});
+      }).catch(()=>{if(sequence===requested&&!disposed){img.alt=alt;img.src=source;}});
+    }
     sync();
   }
   function release(){
@@ -98,6 +113,7 @@ export function phoneDemo(hero,options,schedule){
     clip.setAttribute('aria-label',chapter.description);
     clip.onplaying=()=>{
       if(clip!==video||!playing)return;
+      if(clip.hidden&&!reduce.matches)clip.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'});
       clip.hidden=false;
       still=null;
       sync();

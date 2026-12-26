@@ -10,7 +10,7 @@ export function calculatorDemo(hero,cover,schedule,open) {
   screen.title='Interactive MqR Calculator';
   screen.className='live-calculator';
   screen.setAttribute('sandbox','allow-scripts');
-  screen.src='projects/engine/index.html?edition=MqR&v=3';
+  screen.src='projects/engine/index.html?edition=MqR&v=4';
   const post=(op,value)=>screen.contentWindow?.postMessage({mqr:true,op,value},'*');
   let loaded=false,running=false,number=1,expected,active=true;
   const pendingKeys=[];
@@ -200,6 +200,8 @@ export function calculatorDemo(hero,cover,schedule,open) {
     const moving=animate&&!prevent.matches;
     const before=moving?getComputedStyle(machine).transform:null;
     const oldHeight=moving?machine.offsetHeight:0;
+    const fromBox=moving?machine.getBoundingClientRect():null;
+    machine.getAnimations().forEach(animation=>animation.cancel());
     active=inDemo;
     lesson.hidden=!inDemo;
     front.hidden=inDemo;
@@ -212,9 +214,14 @@ export function calculatorDemo(hero,cover,schedule,open) {
       const copy=inDemo?lesson:front;
       const scale=oldHeight/machine.offsetHeight;
       if(Number.isFinite(scale) && scale>0){
-        const from=(before==='none'?'':before)+' scale('+scale+')';
+        // On narrow screens the keypad changes grid rows. Keep its centre
+        // continuous while rotating and scaling to the live input position.
+        const toBox=machine.getBoundingClientRect();
+        const x=fromBox.left-toBox.left+(fromBox.width-toBox.width)/2;
+        const y=fromBox.top-toBox.top+(fromBox.height-toBox.height)/2;
+        const from='translate('+x+'px,'+y+'px) '+(before==='none'?'':before)+' scale('+scale+')';
         machine.animate([{transform:from},{transform:getComputedStyle(machine).transform}],
-          {duration:440,easing:'cubic-bezier(.21,.82,.25,1)'});
+          {duration:465,easing:'cubic-bezier(.21,.79,.25,1)'});
       }
       copy.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:330,easing:'ease-out'});
     }

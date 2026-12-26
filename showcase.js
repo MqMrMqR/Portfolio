@@ -1,7 +1,7 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=f6201ddaeb35';
-import { projects, normalizeProjects } from './projects.js?v=f6201ddaeb35';
-import { blackoutControl } from './matte-demo.js?v=f6201ddaeb35';
-import { renderDemo } from './project-demos.js?v=f6201ddaeb35';
+import { engagement, pointerEffects, cinematic, titleIntro, presentArtwork } from './project-effects.js?v=88f4d7664c74';
+import { projects, normalizeProjects } from './projects.js?v=88f4d7664c74';
+import { blackoutControl } from './matte-demo.js?v=88f4d7664c74';
+import { renderDemo } from './project-demos.js?v=88f4d7664c74';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {
@@ -18,7 +18,7 @@ function control(label, className, run) {
   return button;
 }
 
-export function cover(id, item) {
+export function cover(id, item, copyOnly=false) {
   const hero = create('article','project-hero');
   hero.dataset.scene=id;
   hero.dataset.titleMotion=item.motion;
@@ -44,6 +44,7 @@ export function cover(id, item) {
     actions.append(link);
   }
   copy.append(label,title,desc,actions,create('small','project-note',item.note));
+  if(copyOnly){hero.append(copy);return hero;}
   if(id==='instagram') {
     const phones=control('View original app screens','phone-pair',null);
     for (const file of ['inbox','home']) {
@@ -183,35 +184,44 @@ export function createShowcase(site,onHome) {
     const slot=create('div','demo-slot');
     slot.hidden=id!==active;
     panel.append(slot);
-    const front=id==='calculator'?cover(id,item):null;
+    const front=id==='calculator'?cover(id,item,true):null;
     const api=renderDemo(slot,id,item,blackout,schedule,data.temp,front,()=>go(id,1));
     const entry={id,slot,api};
     cache.set(id,entry);
     return entry;
   }
+  // Hold decoded cover bitmaps across visits. Start the keypad after the first
+  // paint, or earlier when the user points at its destination. Videos stay lazy.
+  const images=new Map();
   let prepare;
+  function warm(id){
+    if(navigator.connection?.saveData||!ids?.includes(id)||id==='home')return;
+    if(id==='calculator'){
+      if(!cache.has(id))demoFor(id).api.suspend();
+      return;
+    }
+    for(const file of id==='instagram'?['ios/home.webp','ios/inbox.webp']:[data[id].art]){
+      if(images.has(file))continue;
+      const img=new Image();
+      images.set(file,img);
+      img.src='projects/'+file;
+      img.decode().catch(()=>images.delete(file));
+    }
+  }
   function prepareNearby(){
     clearTimeout(prepare);
     if(navigator.connection?.saveData)return;
+    for(const id of ids)if(id!=='calculator')warm(id);
     prepare=setTimeout(()=>{
-      if(document.hidden || blackout.active())return;
-      const i=ids.indexOf(active);
-      const nearby=new Set([ids[(i+1)%ids.length],ids[(i+ids.length-1)%ids.length]]);
-      for(const id of nearby){
-        if(!id || id===active || id==='home')continue;
-        if(id==='calculator'){
-          // Keep symbolic algebra and videos lazy. Only warm the keypad beside a project.
-          if(active!=='home'&&!cache.has(id))demoFor(id).api.suspend();
-          continue;
-        }
-        for(const file of id==='instagram'?['ios/home.webp','ios/inbox.webp']:[data[id].art]){
-          const img=new Image();
-          img.fetchPriority='low';
-          img.src='projects/'+file;
-          img.decode().catch(()=>{});
-        }
-      }
-    },active==='home'?1250:650);
+      if(document.hidden||blackout.active())return;
+      warm('calculator');
+      const prepareBackground=()=>{
+        if(document.hidden||blackout.active())return;
+        for(const id of ids)if(id!==active)effects.prepare(id);
+      };
+      if(window.requestIdleCallback)window.requestIdleCallback(prepareBackground,{timeout:1550});
+      else setTimeout(prepareBackground,260);
+    },active==='home'?420:85);
   }
   function clearDemo(entry) {
     entry.api?.dispose?.();
@@ -338,7 +348,7 @@ export function createShowcase(site,onHome) {
     const home = id==='home';
     const item = data[id];
     setTheme(site,id,item);
-    effects(id);
+    effects.show(id);
     if(home&&changed)onHome?.();
     if(home)profile.hidden=false;
     else panel.hidden=false;
@@ -377,6 +387,10 @@ export function createShowcase(site,onHome) {
     status.textContent = home ? 'Profile' : item.title + (page ? ' · '+projects[id].demo : '');
     metrics.visit(id,page);
     if(animate)fading=cinematic(current,true);
+    if(!home){
+      titleIntro(current.querySelector('.project-copy:not([hidden]) .project-title'),item.intro,item.motion);
+      if(!changingMode)presentArtwork(current);
+    }
     if(changed||immediate)prepareNearby();
     schedule();
     if (window.scrollY > 0 && (changed || page || !home)) window.scrollTo(0,0);
@@ -400,6 +414,8 @@ export function createShowcase(site,onHome) {
       const tip=create('span','project-tip');
       const thumb=id==='home'?homeImage(site,btn):create('img');
       if(id!=='home'){
+        btn.addEventListener('pointerenter',()=>warm(id));
+        btn.addEventListener('focus',()=>warm(id));
         thumb.src='projects/'+data[id].art;
         thumb.alt='';
         thumb.loading='lazy';
