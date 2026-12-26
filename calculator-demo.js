@@ -10,7 +10,7 @@ export function calculatorDemo(hero,cover,schedule,open) {
   screen.title='Interactive MqR Calculator';
   screen.className='live-calculator';
   screen.setAttribute('sandbox','allow-scripts');
-  screen.src='projects/engine/index.html?edition=MqR&v=2';
+  screen.src='projects/engine/index.html?edition=MqR&v=3';
   const post=(op,value)=>screen.contentWindow?.postMessage({mqr:true,op,value},'*');
   let loaded=false,running=false,number=1,expected,active=true;
   const pendingKeys=[];
@@ -156,9 +156,48 @@ export function calculatorDemo(hero,cover,schedule,open) {
     if(loaded)post('coverHit',pendingHit);
     hitTimer=setTimeout(enterKeypad,loaded?550:3500);
   };
-  machine.append(screen,overlay);
+  // Keep pointer hit-testing in one coordinate space while the frame changes size.
+  // A mouse presses immediately. Touch waits for a tap or a deliberate hold so
+  // scrolling over the sandbox never types a digit.
+  const touchPad=document.createElement('div');
+  touchPad.className='calc-touchpad';
+  touchPad.setAttribute('aria-hidden','true');
+  let held,repeat;
+  function release(){
+    clearTimeout(repeat);
+    held=null;
+  }
+  touchPad.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0){release();return;}
+    const box=touchPad.getBoundingClientRect();
+    const point={x:(e.clientX-box.left)/box.width,y:(e.clientY-box.top)/box.height};
+    if(e.pointerType==='mouse')screen.focus({preventScroll:true});
+    held={point,x:e.clientX,y:e.clientY};
+    touchPad.setPointerCapture(e.pointerId);
+    if(e.pointerType==='mouse'){
+      post('touchKey',point);
+      held.pressed=true;
+    }
+    repeat=setTimeout(function hold(){
+      if(!held.pressed)post('touchKey',point);
+      else post('repeatKey',point);
+      held.pressed=true;
+      repeat=setTimeout(hold,104);
+    },460);
+  };
+  touchPad.onpointermove=e=>{
+    if(held && Math.hypot(e.clientX-held.x,e.clientY-held.y)>8)release();
+  };
+  touchPad.onpointerup=()=>{
+    if(held&&!held.pressed)post('touchKey',held.point);
+    release();
+  };
+  touchPad.onpointercancel=touchPad.onlostpointercapture=release;
+  window.addEventListener('blur',release);
+  machine.append(screen,overlay,touchPad);
   hero.append(machine);
   function present(inDemo,animate){
+    const oldHeight=animate?machine.offsetHeight:0;
     active=inDemo;
     lesson.hidden=!inDemo;
     front.hidden=inDemo;
@@ -166,15 +205,19 @@ export function calculatorDemo(hero,cover,schedule,open) {
     hero.classList.toggle('calc-cover',!inDemo);
     screen.inert=!inDemo;
     overlay.hidden=inDemo;
+    touchPad.hidden=!inDemo;
     if(animate&&!prevent.matches){
       const copy=inDemo?lesson:front;
+      const scale=oldHeight/machine.offsetHeight;
+      if(Number.isFinite(scale) && scale>0)machine.animate([{transform:'scale('+scale+')'},{transform:'none'}],
+        {duration:380,easing:'cubic-bezier(.21,.82,.25,1)'});
       copy.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:330,easing:'ease-out'});
     }
   }
   return {
     present,busy:()=>running,
-    suspend(){clearTimeout(hitTimer);pendingHit=null;active=false; if(running){stop();display.textContent='Press Show steps to start again.';}},
+    suspend(){release();clearTimeout(hitTimer);pendingHit=null;active=false; if(running){stop();display.textContent='Press Show steps to start again.';}},
     resume(){active=true;},
-    dispose(){clearTimeout(hitTimer);clearTimeout(boot);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}
+    dispose(){window.removeEventListener('blur',release);release();clearTimeout(hitTimer);clearTimeout(boot);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}
   };
 }

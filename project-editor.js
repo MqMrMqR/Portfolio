@@ -1,15 +1,24 @@
-import { mountTemp } from './temp.js?v=177a16fdb461';
-import { fields, normalizeProjects, projects } from './projects.js?v=177a16fdb461';
-import { cover, setTheme } from './showcase.js?v=177a16fdb461';
+import { mountTemp } from './temp.js?v=b72ab3b61249';
+import { fields, normalizeProjects, projects, titleMotions } from './projects.js?v=b72ab3b61249';
+import { cover, setTheme } from './showcase.js?v=b72ab3b61249';
 
 export function projectEditor() {
   const list = document.querySelector('#project-fields');
   const autoplay = document.querySelector('#autoplay-projects');
   const surface = document.querySelector('#project-preview');
   const temp = mountTemp(document.querySelector('#temp-options'));
+  const home = document.querySelector('#home-title-motion');
+  function choices(select,items){
+    for(const [key,label] of Object.entries(items))select.add(new Option(label,key));
+  }
+  choices(home,{braces:'Interactive braces',...titleMotions});
+  function previewHome(){
+    document.querySelector('#edit-title-preview').dataset.titleMotion=home.value;
+  }
+  home.addEventListener('input',previewHome);
   let active;
   function read() {
-    const data = { temp:temp.read(), autoplay: autoplay.checked, order: [] };
+    const data = { homeMotion:home.value, temp:temp.read(), autoplay: autoplay.checked, order: [] };
     for (const row of list.children) {
       const id = row.dataset.id;
       data.order.push(id);
@@ -74,16 +83,22 @@ export function projectEditor() {
     }
     row.insertAdjacentHTML('beforeend','<label class="color-choice">Accent<input type="color" data-key="accent"></label>');
     row.querySelector('[data-key=accent]').value=item.accent;
+    row.insertAdjacentHTML('beforeend','<label>Title motion<select data-key="motion"></select></label>');
+    const motion=row.querySelector('[data-key=motion]');
+    choices(motion,titleMotions);
+    motion.value=item.motion;
     if (id==='matte') {
       row.insertAdjacentHTML('beforeend','<label>Cover image<select data-key="art">'+
         '<option value="Matte-Key.webp">Keyboard</option><option value="Matte.webp">Laptop</option></select></label>');
-      row.querySelector('select').value=item.art;
+      row.querySelector('[data-key=art]').value=item.art;
     }
     return row;
   }
   function show(value) {
     const data = normalizeProjects(value);
     active ||= data.order[0];
+    home.value=data.homeMotion;
+    previewHome();
     temp.show(data.temp);
     autoplay.checked = data.autoplay;
     list.replaceChildren(...data.order.map(id=>rowFor(id,data[id])));

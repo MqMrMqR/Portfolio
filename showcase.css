@@ -93,19 +93,19 @@
   display:flex; align-items:center; gap:.8em; margin:0 0 1.6em; font:600 clamp(.69rem,1cqw,1rem)/1.4 var(--mono);
   color:var(--project-accent); letter-spacing:.085em; text-transform:uppercase;
 }
-[data-project=calculator] .project-label { color:#495b37; }
+[data-scene=calculator] .project-label { color:#495b37; }
 .project-icon { width:2.1em; height:2.1em; }
-[data-project=instagram] .project-icon { filter:invert(1); }
+[data-scene=instagram] .project-icon { filter:invert(1); }
 .project-hero .project-title {
   margin:0; font:730 clamp(2.7rem,6.65cqw,7.65rem)/.99 "Segoe UI",system-ui,sans-serif;
   letter-spacing:-.065em; text-wrap:balance;
 }
 .project-title span { display:block; }
-[data-project=instagram] .project-title span {
+[data-scene=instagram] .project-title span {
   width:max-content; max-width:100%; color:transparent; padding:0 .07em .12em 0; margin-bottom:-.12em;
   background:linear-gradient(112deg,#ff9452,var(--project-accent) 48%,#ff1880); background-clip:text;
 }
-[data-project=matte] .project-title { font-size:clamp(4rem,9.8cqw,11rem); }
+[data-scene=matte] .project-title { font-size:clamp(4rem,9.8cqw,11rem); }
 .project-hero .project-description {
   font-size:clamp(1rem,1.41cqw,1.42rem); margin:1.4em 0 1.65em;
   line-height:1.55; max-width:min(92%,38ch); color:var(--project-secondary); text-wrap:pretty;
@@ -133,25 +133,25 @@
   mask-composite:intersect;
 }
 .key-visual img { position:absolute; height:100%; width:200%; max-width:none; right:0; }
-[data-project=calculator] .key-visual img { width:191%; }
-[data-project=instagram] .key-visual { mask-image:linear-gradient(to right,transparent,#000 6%,#000 95%,transparent),linear-gradient(transparent,#000 6%,#000 85%,transparent); }
+[data-scene=calculator] .key-visual img { width:191%; }
+[data-scene=instagram] .key-visual { mask-image:linear-gradient(to right,transparent,#000 6%,#000 95%,transparent),linear-gradient(transparent,#000 6%,#000 85%,transparent); }
 
 /* Hands-on pages */
-[data-project] .project-demo .project-title { font-size:clamp(2.65rem,5.25cqw,6rem); max-width:10ch; }
+[data-scene].project-demo .project-title { font-size:clamp(2.65rem,5.25cqw,6rem); max-width:10ch; }
 .project-demo .project-description { min-height:4.65em; }
 .demo-controls { gap:.55rem; }
 .demo-controls button { padding:.75em 1em; }
 .demo-screen { justify-self:center; width:88%; }
 .demo-screen img { display:block; width:100%; height:auto; border-radius:inherit; }
-[data-project=instagram] .demo-screen {
+[data-scene=instagram] .demo-screen {
   width:clamp(12rem,min(22cqw,28svh),23rem); padding:.5rem; border-radius:14% / 7%;
   background:#000; outline:2px solid #645563; box-shadow:0 0 8rem #ee106f3d,0 1rem 3rem #0008;
 }
-[data-project=calculator] .demo-screen {
+[data-scene=calculator] .demo-screen {
   padding:clamp(.85rem,2.5cqw,3rem); border-radius:2cqw; background:linear-gradient(120deg,#39393b,#212022);
   box-shadow:0 1.8rem 3rem #2838233d,inset 0 0 0 3px #ffffff21,inset 0 -7px 0 #0006;
 }
-[data-project=calculator] .demo-screen img { border-radius:.7rem; outline:4px solid #141514; image-rendering:pixelated; }
+[data-scene=calculator] .demo-screen img { border-radius:.7rem; outline:4px solid #141514; image-rendering:pixelated; }
 .matte-workspace { padding:clamp(.65rem,1.3cqw,1.45rem); background:#19191b; border:1px solid #ffffff1c; border-radius:1.1rem; }
 .matte-display {
   aspect-ratio:16/9; overflow:hidden; isolation:isolate; position:relative; border-radius:.5rem;
@@ -220,7 +220,7 @@
     width:min(calc(100% - 3.6rem),28rem); grid-template-columns:1fr; justify-self:center;
     gap:1.4rem; margin-inline:auto; translate:-.6rem 0; padding:1.5rem 0 .65rem;
   }
-  .project-hero .project-title, [data-project=matte] .project-title { font-size:clamp(2.25rem,11.8cqw,3.6rem); }
+  .project-hero .project-title, [data-scene=matte] .project-title { font-size:clamp(2.25rem,11.8cqw,3.6rem); }
   .project-hero .project-title span { display:inline; }
   .project-hero .project-label { margin-bottom:1em; font-size:.68rem; }
   .project-hero .project-description { font-size:.94rem; max-width:38ch; margin:1em 0 1.3em; }
@@ -229,10 +229,10 @@
   .project-links a { font-size:.81rem; padding:.78em .93em; }
   .project-hero .key-visual { grid-row:1; width:clamp(10rem,32svh,19rem); max-width:100%; }
   .project-demo .project-description { min-height:0; }
-  [data-project] .project-demo .project-title { max-width:none; font-size:clamp(1.75rem,8cqw,2.7rem); }
+  [data-scene].project-demo .project-title { max-width:none; font-size:clamp(1.75rem,8cqw,2.7rem); }
   .project-demo { gap:1.6rem; }
   .demo-screen { width:100%; }
-  [data-project=instagram] .demo-screen { width:clamp(8rem,20svh,14rem); }
+  [data-scene=instagram] .demo-screen { width:clamp(8rem,20svh,14rem); }
   #project-preview .project-hero { translate:0 0; width:88%; padding:1.25rem 0; gap:.8rem; }
   #project-preview .key-visual { width:min(48cqw,24vh); }
 }

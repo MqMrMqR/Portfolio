@@ -61,13 +61,24 @@
     if(e.source!==parent || e.origin!==location.origin || !e.data?.mqr)return;
     const {op,value}=e.data;
     if(op==='guide' && Number.isInteger(value) && value>0 && value<=12) guide(value);
-    if(op==='coverHit'){
+    if(['coverHit','touchKey','repeatKey'].includes(op)){
       // Hit-test in the sandbox before the outer layout expands, including touch layouts.
       if(value && Number.isFinite(value.x) && Number.isFinite(value.y)){
         const key=document.elementFromPoint(value.x*innerWidth,value.y*innerHeight)?.closest('#keys button');
-        if(key && buttons.get(key.dataset.key)===key)tap(key.dataset.key);
+        if(key && buttons.get(key.dataset.key)===key){
+          const id=key.dataset.key;
+          const repeatable=['left','right','up','down','del'].includes(id);
+          if(op==='repeatKey'&&!repeatable)return;
+          if(op==='coverHit')tap(id);
+          else {
+            manual();
+            press(id);
+            key.classList.add('down');
+            setTimeout(()=>key.classList.remove('down'),100);
+          }
+        }
       }
-      send('coverReady');
+      if(op==='coverHit')send('coverReady');
     }
     if(op==='press')document.body.classList.toggle('press',value===true);
     if(op==='stop')stop();

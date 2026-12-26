@@ -397,8 +397,8 @@ body.profile-design { --frame: clamp(8px, 2.1vw, 10px); }
 @media (prefers-reduced-motion: no-preference) {
   .profile-design .wordmark-ending > * { transition: opacity 180ms ease; }
   .profile-design .name-brace { display: inline-block; transition: transform 200ms ease; }
-  .profile-design .name-alias:hover .name-brace:first-child { transform: translateX(-3px); }
-  .profile-design .name-alias:hover .name-brace:not(:first-child) { transform: translateX(3px); }
+  .profile-design [data-title-motion=braces] .name-alias:hover .name-brace:first-child { transform: translateX(-.035em) scale(1.11); }
+  .profile-design [data-title-motion=braces] .name-alias:hover .name-brace:not(:first-child) { transform: translateX(.035em) scale(1.11); }
   .profile-design .profile > *, .profile-design .profile::after { transition: transform 200ms ease; }
   .profile-design .profile:is(:hover, :focus-visible) > * { transform: translateX(4px); }
   .profile-design .profile-list li { animation: profile-row-reveal 240ms ease-out both; }
@@ -458,15 +458,15 @@ body.profile-design { --frame: clamp(8px, 2.1vw, 10px); }
 .portrait-overlay { position: absolute; inset: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   #name { cursor: pointer; }
-  .profile-design .masthead-actions > * { position: relative; }
-  .profile-design .masthead-actions > *::before {
+  .profile-design :is(.masthead-actions > *, .project-links .project-source) { position: relative; }
+  .profile-design :is(.masthead-actions > *, .project-links .project-source)::before {
     content: ''; position: absolute; inset: -1px; padding: 1.5px; border-radius: inherit;
     background: radial-gradient(56px circle at var(--edge-x) var(--edge-y), var(--focus-color), transparent);
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
     pointer-events: none; opacity: 0; transition: opacity .22s;
   }
-  .profile-design .masthead-actions > :hover::before { opacity: .85; }
+  .profile-design :is(.masthead-actions > *, .project-links .project-source):hover::before { opacity: .85; }
 }
 @media (max-height: 850px) {
   .profile-home .layout { padding-block: clamp(1rem, calc(24vh - 154px), 3.5rem); }

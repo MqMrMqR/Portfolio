@@ -167,7 +167,7 @@ export function bindPointer(surface, { magnetic = true } = {}) {
   }
 
   surface.addEventListener('pointermove', event => {
-    if (!finePointer.matches || event.pointerType !== 'mouse') return;
+    if (surface.dataset.project || !finePointer.matches || event.pointerType !== 'mouse') return;
     const box = surface.getBoundingClientRect();
     surface.style.setProperty('--profile-x', (event.clientX - box.left) + 'px');
     surface.style.setProperty('--profile-y', (event.clientY - box.top) + 'px');

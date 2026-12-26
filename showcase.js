@@ -1,7 +1,7 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=177a16fdb461';
-import { projects, normalizeProjects } from './projects.js?v=177a16fdb461';
-import { blackoutControl } from './matte-demo.js?v=177a16fdb461';
-import { renderDemo } from './project-demos.js?v=177a16fdb461';
+import { engagement, pointerEffects, cinematic } from './project-effects.js?v=b72ab3b61249';
+import { projects, normalizeProjects } from './projects.js?v=b72ab3b61249';
+import { blackoutControl } from './matte-demo.js?v=b72ab3b61249';
+import { renderDemo } from './project-demos.js?v=b72ab3b61249';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {
@@ -20,6 +20,8 @@ function control(label, className, run) {
 
 export function cover(id, item) {
   const hero = create('article','project-hero');
+  hero.dataset.scene=id;
+  hero.dataset.titleMotion=item.motion;
   const copy = create('div','project-copy');
   const label = create('p','project-label',item.label);
   const icon = create('img','project-icon');
@@ -150,7 +152,7 @@ export function createShowcase(site,onHome) {
   const pages = stage.querySelector('.project-pages');
   const status = stage.querySelector('#slide-label');
   let data, ids, active = 'home', page = 0, paused = reduce.matches;
-  let timer, swap, demo, gesture, current, fading, ring, visible;
+  let timer, finishExit, demo, gesture, current, fading, ring, visible;
   const metrics=engagement();
   const blackout=blackoutControl(site,schedule);
   const effects=pointerEffects(site);
@@ -175,6 +177,42 @@ export function createShowcase(site,onHome) {
   }
   stage.addEventListener('click',trackLink);
   stage.addEventListener('auxclick',trackLink);
+  function demoFor(id){
+    if(cache.has(id))return cache.get(id);
+    const item=data[id];
+    const slot=create('div','demo-slot');
+    slot.hidden=id!==active;
+    panel.append(slot);
+    const front=id==='calculator'?cover(id,item):null;
+    const api=renderDemo(slot,id,item,blackout,schedule,data.temp,front,()=>go(id,1));
+    const entry={id,slot,api};
+    cache.set(id,entry);
+    return entry;
+  }
+  let prepare;
+  function prepareNearby(){
+    clearTimeout(prepare);
+    if(navigator.connection?.saveData)return;
+    prepare=setTimeout(()=>{
+      if(document.hidden || blackout.active())return;
+      const i=ids.indexOf(active);
+      const nearby=new Set([ids[(i+1)%ids.length],ids[(i+ids.length-1)%ids.length]]);
+      for(const id of nearby){
+        if(!id || id===active || id==='home')continue;
+        if(id==='calculator'){
+          // Keep symbolic algebra and videos lazy. Only warm the keypad beside a project.
+          if(active!=='home'&&!cache.has(id))demoFor(id).api.suspend();
+          continue;
+        }
+        for(const file of id==='instagram'?['ios/home.webp','ios/inbox.webp']:[data[id].art]){
+          const img=new Image();
+          img.fetchPriority='low';
+          img.src='projects/'+file;
+          img.decode().catch(()=>{});
+        }
+      }
+    },active==='home'?1250:650);
+  }
   function clearDemo(entry) {
     entry.api?.dispose?.();
     entry.slot.remove();
@@ -240,6 +278,36 @@ export function createShowcase(site,onHome) {
       pages.append(link);
     }
   }
+  // Keep the outgoing slide mounted until the incoming slide has started painting.
+  // Never reparent the calculator iframe (that would reload its state).
+  function retire(node,animate){
+    const discard=()=>{
+      if(node===profile||node.classList.contains('demo-slot'))node.hidden=true;
+      else node.remove();
+      if(active==='home')panel.hidden=true;
+    };
+    if(!animate){discard();return;}
+    node.inert=true;
+    // Freeze the old foreground palette until its fade ends, even on light/dark swaps.
+    const palette=['--project-ink','--project-accent','--action-ink','--intro-text','--project-secondary'];
+    const colors=getComputedStyle(site);
+    for(const key of palette)node.style.setProperty(key,colors.getPropertyValue(key));
+    const top=node.getBoundingClientRect().top-stage.getBoundingClientRect().top;
+    node.style.setProperty('--exit-y',top+'px');
+    node.classList.add('slide-exit');
+    const fx=cinematic(node,false);
+    finishExit=()=>{
+      fx.onfinish=null;
+      fx.cancel();
+      node.inert=false;
+      node.classList.remove('slide-exit');
+      node.style.removeProperty('--exit-y');
+      for(const key of palette)node.style.removeProperty(key);
+      discard();
+      finishExit=null;
+    };
+    fx.onfinish=finishExit;
+  }
   function go(id,index=0,immediate=false,mode='manual') {
     if (!ids.includes(id)) return;
     if (id===active && page===index && !immediate) return;
@@ -247,9 +315,13 @@ export function createShowcase(site,onHome) {
     const changingMode = !changed && !immediate && id==='calculator' && visible?.id===id && !visible.slot.hidden;
     blackout.close();
     for(const point of stage.querySelectorAll('.page-indicator'))point.style.removeProperty('translate');
+    finishExit?.();
     active = id;
     page = index;
-    clearTimeout(swap);
+    const animate=!immediate && !changingMode && !reduce.matches;
+    if(current && !changingMode)retire(current,animate);
+    fading?.cancel();
+    visible=null;
     if(mode!=='restore')address(mode==='auto'||immediate);
     demo?.suspend?.();
     demo=undefined;
@@ -263,68 +335,51 @@ export function createShowcase(site,onHome) {
       next.classList.toggle('previous',!!page);
     }
     schedule();
-    const draw = () => {
-      const home = id==='home';
-      const item = data[id];
-      setTheme(site,id,item);
-      effects(id);
-      if(home&&changed)onHome?.();
-      profile.hidden = !home;
-      panel.hidden = home;
-      if(visible) {
-        if(!immediate) visible.slot.hidden=true;
-        else clearDemo(visible);
-        visible=null;
-      }
-      panel.querySelector(':scope > .project-hero')?.remove();
-      if (!home && (page || id==='calculator')) {
-        visible=cache.get(id);
-        if (!visible) {
-          const slot=create('div','demo-slot');
-          panel.append(slot);
-          const front=id==='calculator'?cover(id,item):null;
-          visible={id,slot,api:renderDemo(slot,id,item,blackout,schedule,data.temp,front,()=>go(id,1))};
-          cache.set(id,visible);
-        }
-        visible.slot.hidden=false;
-        demo=visible.api;
-        demo?.resume?.();
-        demo?.present?.(!!page,changingMode);
-      } else if(!home) {
-        const hero=cover(id,item);
-        const art=hero.querySelector('.key-visual');
-        if(id==='matte' && !art.matches('.laptop')){
-          const key=control('Press Matte key for blackout','mechanical-key',()=>{
-            key.classList.add('depressed');
-            setTimeout(()=>key.classList.remove('depressed'),160);
-            blackout.show();
-          });
-          key.title='Try Blackout';
-          art.append(key);
-        }
-        if(id==='matte') {
-          const shortcut=create('small','matte-shortcut','Windows shortcut  ');
-          for(const name of ['Ctrl','Alt','Shift','F']) shortcut.append(create('kbd','',name));
-          hero.querySelector('.project-copy').append(shortcut);
-        }
-        if(id==='instagram') hero.querySelector('.phone-pair').onclick=()=>go(id,1);
-        panel.prepend(hero);
-      }
-      current = home ? profile : visible?.slot || panel.firstElementChild;
-      status.textContent = home ? 'Profile' : item.title + (page ? ' · '+projects[id].demo : '');
-      metrics.visit(id,page);
-      fading?.cancel();
-      if(!immediate&&!changingMode)fading=cinematic(current,true);
-      schedule();
-      if (window.scrollY > 0 && (changed || page || !home)) window.scrollTo(0,0);
-    };
-    fading?.cancel();
-    if (!current || immediate || changingMode || reduce.matches) {if(current)current.inert=false;draw();}
-    else {
-      fading=cinematic(current,false);
-      current.inert=true;
-      swap=setTimeout(()=>{current.inert=false;draw();},155);
+    const home = id==='home';
+    const item = data[id];
+    setTheme(site,id,item);
+    effects(id);
+    if(home&&changed)onHome?.();
+    if(home)profile.hidden=false;
+    else panel.hidden=false;
+    if(!finishExit){
+      profile.hidden=!home;
+      panel.hidden=home;
     }
+    panel.scrollTop=profile.scrollTop=0;
+    if (!home && (page || id==='calculator')) {
+      visible=demoFor(id);
+      visible.slot.hidden=false;
+      demo=visible.api;
+      demo?.resume?.();
+      demo?.present?.(!!page,changingMode);
+    } else if(!home) {
+      const hero=cover(id,item);
+      const art=hero.querySelector('.key-visual');
+      if(id==='matte' && !art.matches('.laptop')){
+        const key=control('Press Matte key for blackout','mechanical-key',()=>{
+          key.classList.add('depressed');
+          setTimeout(()=>key.classList.remove('depressed'),160);
+          blackout.show();
+        });
+        key.title='Try Blackout';
+        art.append(key);
+      }
+      if(id==='matte') {
+        const shortcut=create('small','matte-shortcut','Windows shortcut  ');
+        for(const name of ['Ctrl','Alt','Shift','F']) shortcut.append(create('kbd','',name));
+        hero.querySelector('.project-copy').append(shortcut);
+      }
+      if(id==='instagram') hero.querySelector('.phone-pair').onclick=()=>go(id,1);
+      panel.prepend(hero);
+    }
+    current = home ? profile : visible?.slot || panel.firstElementChild;
+    status.textContent = home ? 'Profile' : item.title + (page ? ' · '+projects[id].demo : '');
+    metrics.visit(id,page);
+    if(animate)fading=cinematic(current,true);
+    if(changed||immediate)prepareNearby();
+    schedule();
+    if (window.scrollY > 0 && (changed || page || !home)) window.scrollTo(0,0);
   }
   function move(direction,mode) {
     if (ids?.length > 1) go(ids[(ids.indexOf(active)+direction+ids.length)%ids.length],0,false,mode);
@@ -332,9 +387,11 @@ export function createShowcase(site,onHome) {
   function update(settings) {
     const next = settings || normalizeProjects();
     if (data && JSON.stringify(data) === JSON.stringify(next)) return;
+    finishExit?.();
     for(const entry of cache.values()) clearDemo(entry);
     visible=demo=null;
     data = next;
+    profile.dataset.titleMotion=data.homeMotion;
     ids = ['home',...data.order.filter(id=>data[id].enabled)];
     const track = create('div','page-track');
     track.append(...ids.map(id=>dot(id==='home'?'Profile':data[id].title,()=>go(id))),create('i','page-indicator'));
@@ -369,12 +426,26 @@ export function createShowcase(site,onHome) {
   }
   reduce.addEventListener('change',()=>{ paused=reduce.matches; if (data) updatePause(); });
   for (const name of ['pointermove','pointerdown','keydown','wheel','scroll','focusin','visibilitychange','close','selectionchange']) {
-    document.addEventListener(name,schedule,{capture:true,passive:true});
+    document.addEventListener(name,activity,{capture:true,passive:true});
+  }
+  // Don't restart the progress SVG and its timeline on every pointer sample.
+  let lastMove=-Infinity;
+  function activity(event){
+    const now=performance.now();
+    if(event.type==='pointermove' || event.type==='scroll'){
+      if(now-lastMove<180)return;
+      lastMove=now;
+    }
+    schedule();
   }
   function blocked() {
     return !ids || ids.length===1 || document.querySelector('dialog[open]') || blackout.active() || demo?.busy?.();
   }
   function atEdge(dir) {
+    const scroller=active==='home'?profile:panel;
+    if(scroller.scrollHeight>scroller.clientHeight+2 && getComputedStyle(scroller).overflowY==='auto'){
+      return dir>0 ? scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-2 : scroller.scrollTop<=2;
+    }
     return dir > 0 ? window.scrollY + innerHeight >= document.body.offsetHeight - 2 : window.scrollY <= 2;
   }
   function navigate(horizontal,dir) {
@@ -400,20 +471,34 @@ export function createShowcase(site,onHome) {
   },{passive:false});
   site.addEventListener('touchstart',e=>{
     gesture = null;
-    if (blocked() || e.touches.length!==1 || e.target.closest('button,input,select,textarea,[data-drag]')) return;
+    if (blocked() || e.touches.length!==1 || e.target.closest('input,select,textarea,[data-drag],.demo-mask,.screen-modal')) return;
     const {clientX:x,clientY:y} = e.touches[0];
-    gesture = {x,y,up:atEdge(-1),down:atEdge(1)};
+    // Leave the native Safari back gesture and multi-touch zoom alone.
+    if(x<20 || x>innerWidth-20)return;
+    gesture = {x,y,up:atEdge(-1),down:atEdge(1),slide:current};
   },{passive:true});
+  site.addEventListener('touchmove',e=>{
+    if(!gesture || e.touches.length!==1){gesture=null;return;}
+    const dx=gesture.x-e.touches[0].clientX,dy=gesture.y-e.touches[0].clientY;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+    const horizontal=Math.abs(dx)>Math.abs(dy)*1.2;
+    if(!horizontal && !(dy>0?gesture.down:gesture.up)){
+      gesture=null; // Native scroll inside a long slide, one gesture at a time.
+      return;
+    }
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
   site.addEventListener('touchcancel',()=>{gesture=null;});
   site.addEventListener('touchend',e=>{
-    if (!gesture || blocked()) return;
+    if (!gesture || gesture.slide!==current || blocked()) return;
     const dx = gesture.x-e.changedTouches[0].clientX, dy = gesture.y-e.changedTouches[0].clientY;
     const horizontal = Math.abs(dx)>Math.abs(dy)*1.2;
     const edge=dy>0 ? gesture.down : gesture.up;
     gesture=null;
     if (!horizontal && !edge || Math.abs(horizontal ? dx : dy)<54) return;
+    if(e.cancelable)e.preventDefault();
     navigate(horizontal, Math.sign(horizontal ? dx : dy));
-  },{passive:true});
+  },{passive:false});
   document.addEventListener('keydown',e=>{
     if (active==='matte' && !e.repeat && !e.defaultPrevented &&
         e.ctrlKey && e.altKey && e.shiftKey && e.code==='KeyF' && !document.querySelector('dialog[open]')) {

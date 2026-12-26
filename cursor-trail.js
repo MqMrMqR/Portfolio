@@ -13,9 +13,10 @@ export function cursorTrail(surface, canvas) {
   let bounds;
   let frame = 0;
   const points = [];
-  const silk=[{delay:0,offset:0,width:2.5}];
+  const silk=[{delay:0,offset:0,width:3.4}];
   const onSilk=()=>surface.dataset.project==='instagram';
-  const enabled = () => appearance?.trail && motion.matches;
+  const enabled = () => motion.matches && appearance?.trail &&
+    (!surface.dataset.project || onSilk());
 
   function clear() {
     if (frame) cancelAnimationFrame(frame);
@@ -28,6 +29,7 @@ export function cursorTrail(surface, canvas) {
     clear();
     if (!enabled()) return;
     bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) {bounds=null;return;}
     const scale = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt(2400000 / (bounds.width * bounds.height)));
     canvas.width = Math.max(1, Math.round(bounds.width * scale));
     canvas.height = Math.max(1, Math.round(bounds.height * scale));
@@ -38,7 +40,7 @@ export function cursorTrail(surface, canvas) {
   function draw(now) {
     frame = 0;
     context.clearRect(0, 0, bounds.width, bounds.height);
-    const single=onSilk(), lifetime=single?1050:620;
+    const single=onSilk(), lifetime=single?1230:620;
     while (points.length && now - points[0].time > lifetime) points.shift();
     if (points.length < 2) return;
 
@@ -51,11 +53,14 @@ export function cursorTrail(surface, canvas) {
       let lastX = points[0].x, lastY = points[0].y;
       let startX = lastX, startY = lastY;
       if(single){
-        const trail=context.createLinearGradient(lastX,lastY,latest.x,latest.y);
-        trail.addColorStop(0,'#a545ff');
-        trail.addColorStop(.54,'#ff388d');
-        trail.addColorStop(1,'#ffb367');
-        context.strokeStyle=trail;
+        // Use distance along the tail, including loops and direction reversals.
+        let length=0;
+        points[0].distance=0;
+        for(let i=1;i<=end;i++){
+          const p=points[i],prev=points[i-1];
+          length+=Math.hypot(p.x-prev.x,p.y-prev.y);
+          p.distance=length;
+        }
       } else context.strokeStyle=appearance.colors[strand.color];
       for (let i = 1; i <= end; i++) {
         const previous = points[i - 1];
@@ -69,6 +74,10 @@ export function cursorTrail(surface, canvas) {
         const y = point.y + (next.x - previous.x) / tangent * wave;
         const endX = i === end ? x : (lastX + x) * .5;
         const endY = i === end ? y : (lastY + y) * .5;
+        if(single){
+          const t=point.distance/(latest.distance||1);
+          context.strokeStyle='hsl('+(272+t*122)+' 98% 67%)';
+        }
         context.beginPath();
         context.moveTo(startX, startY);
         context.quadraticCurveTo(lastX, lastY, endX, endY);
@@ -86,8 +95,9 @@ export function cursorTrail(surface, canvas) {
   }
 
   function move(event) {
-    if (!enabled() || event.pointerType !== 'mouse'||surface.dataset.project&&!onSilk()) return;
+    if (!enabled() || event.pointerType !== 'mouse') return;
     if (!bounds) resize();
+    if (!bounds) return;
     const time = performance.now();
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
@@ -95,14 +105,15 @@ export function cursorTrail(surface, canvas) {
     if (last && time - last.time > 160) points.length = 0;
     else if (last && Math.hypot(x - last.x, y - last.y) < 2) return;
     points.push({ x, y, time });
-    const limit=onSilk()?155:70;
+    const limit=onSilk()?228:70;
     if (points.length > limit)points.splice(0,points.length-limit);
     if (!frame) frame = requestAnimationFrame(draw);
   }
 
   function sync() {
     canvas.hidden = !enabled();
-    resize();
+    clear();
+    bounds=null;
   }
 
   surface.addEventListener('pointermove', move, { passive: true });
@@ -117,11 +128,14 @@ export function cursorTrail(surface, canvas) {
     }
   }
   window.addEventListener('blur', clear);
-  new ResizeObserver(resize).observe(surface);
+  new ResizeObserver(invalidate).observe(surface);
+  if(surface.classList.contains('profile-home')){
+    new MutationObserver(sync).observe(surface,{attributes:true,attributeFilter:['data-project']});
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
   return next => {
-    const wasEnabled = enabled();
+    const wasEnabled = !!enabled();
     appearance = next;
-    if (wasEnabled !== enabled()) sync();
+    if (wasEnabled !== !!enabled()) sync();
   };
 }

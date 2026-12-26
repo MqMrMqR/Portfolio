@@ -1,10 +1,12 @@
-import {phoneDemo} from './phone-demo.js?v=177a16fdb461';
-import {matteDemo} from './matte-demo.js?v=177a16fdb461';
-import {calculatorDemo} from './calculator-demo.js?v=177a16fdb461';
+import {phoneDemo} from './phone-demo.js?v=b72ab3b61249';
+import {matteDemo} from './matte-demo.js?v=b72ab3b61249';
+import {calculatorDemo} from './calculator-demo.js?v=b72ab3b61249';
 
 export function renderDemo(panel,id,item,blackout,schedule,options,front,open) {
   const hero = document.createElement('article');
   hero.className = 'project-hero project-demo';
+  hero.dataset.scene=id;
+  hero.dataset.titleMotion=item.motion;
   hero.innerHTML = '<div class="project-copy"><p class="project-label"></p><h2 class="project-title"></h2>'+
     '<p class="project-description" aria-live="polite"></p><div class="demo-controls"></div></div>';
   hero.querySelector('.project-label').textContent = item.title;

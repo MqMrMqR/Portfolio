@@ -1,4 +1,4 @@
-import { projectBackground } from './project-background.js?v=177a16fdb461';
+import { projectBackground } from './project-background.js?v=b72ab3b61249';
 
 export function engagement() {
   let active, start, elapsed=0, seenDemo=false;
@@ -48,8 +48,8 @@ export function pointerEffects(site) {
     cancelAnimationFrame(frame);
     background.leave();
     site.removeAttribute('data-tracking');
-    site.style.removeProperty('--px');
-    site.style.removeProperty('--py');
+    site.querySelector('.phone-pair,.key-visual')?.style.removeProperty('--px');
+    site.querySelector('.phone-pair,.key-visual')?.style.removeProperty('--py');
   }
   site.addEventListener('pointermove',event=>{
     if (!site.dataset.project || !allow.matches || event.pointerType==='touch') return;
@@ -57,12 +57,13 @@ export function pointerEffects(site) {
     frame=requestAnimationFrame(()=>{
       const area=site.getBoundingClientRect();
       const x=event.clientX-area.left,y=event.clientY-area.top;
-      background.point(x,y);
-      site.style.setProperty('--px',x/area.width-.5);
-      site.style.setProperty('--py',y/area.height-.5);
-      site.style.setProperty('--lx',x+'px');
-      site.style.setProperty('--ly',y+'px');
-      site.setAttribute('data-tracking','');
+      background.point(x,y,event.timeStamp);
+      const art=site.querySelector('.phone-pair,.key-visual');
+      art?.style.setProperty('--px',x/area.width-.5);
+      art?.style.setProperty('--py',y/area.height-.5);
+      layer.style.setProperty('--lx',x+'px');
+      layer.style.setProperty('--ly',y+'px');
+      if(!site.hasAttribute('data-tracking'))site.setAttribute('data-tracking','');
     });
     clearTimeout(idle);
     idle=setTimeout(reset,1650);
@@ -77,13 +78,10 @@ export function pointerEffects(site) {
 
 export function cinematic(node,enter) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const opts={duration:enter?290:155,easing:'ease-out'};
-  if (!enter) return node.animate([{opacity:1},{opacity:0}],{...opts,fill:'forwards'});
-  const spring={duration:470,easing:'cubic-bezier(.19,.85,.25,1)',fill:'backwards'};
-  const copy=node.querySelector('.project-copy:not([hidden])');
-  if (!copy) return node.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],spring);
-  [...copy.children].forEach((child,i)=>child.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],
-    {...spring,delay:[0,0,70,120,135][i]??140}));
-  const art=node.querySelector('.machine')||copy.nextElementSibling;
-  if(art&&!art.matches('.machine'))art.animate([{opacity:0,scale:'.96'},{opacity:1,scale:'1'}],{...spring,duration:560});
+  return node.animate(enter ? [
+    {opacity:0,offset:0},{opacity:.12,offset:.21},{opacity:1}
+  ] : [{opacity:getComputedStyle(node).opacity},{opacity:0}], {
+    duration:enter?365:180,easing:enter?'cubic-bezier(.26,.55,.28,1)':'ease-in-out',
+    fill:enter?'backwards':'forwards'
+  });
 }

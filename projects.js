@@ -1,4 +1,4 @@
-import { tempSettings } from './temp.js?v=177a16fdb461';
+import { tempSettings } from './temp.js?v=b72ab3b61249';
 const base = 'https://github.com/MqMrMqR/';
 export const projects = {
   instagram: {
@@ -23,6 +23,11 @@ export const projects = {
     note: 'Windows x64 · MSI installer'
   }
 };
+export const titleMotions={
+  still:'Still', rise:'Soft rise', float:'Gentle float', sheen:'Light sweep',
+  focus:'Soft focus', settle:'Settle', fade:'Fade in'
+};
+const defaultMotion={instagram:'sheen',calculator:'float',matte:'rise'};
 export const fields = {
   title: ['Project name',36], label: ['Platform & technology',52], description: ['Description',220],
   action: ['Button text',32], href: ['Destination URL',400], source: ['GitHub URL',400], note: ['Link caption',90]
@@ -30,12 +35,15 @@ export const fields = {
 
 export function normalizeProjects(raw, strict = false) {
   const result = { order: [], temp:tempSettings(raw?.temp), autoplay: raw?.autoplay !== false };
+  result.homeMotion = typeof raw?.homeMotion !== 'string' || !Object.hasOwn(titleMotions,raw?.homeMotion)
+    ? 'braces' : raw.homeMotion;
   for (const id of [...(Array.isArray(raw?.order) ? raw.order : []), ...Object.keys(projects)]) {
     if (typeof id !== 'string' || !Object.hasOwn(projects,id) || result.order.includes(id)) continue;
     result.order.push(id);
     const item = raw?.[id];
     const defaults = projects[id];
     const record = result[id] = {
+      motion: typeof item?.motion==='string' && Object.hasOwn(titleMotions,item.motion) ? item.motion : defaultMotion[id],
       enabled: item?.enabled !== false,
       accent: typeof item?.accent === 'string' && /^#[a-f0-9]{6}$/i.test(item?.accent) ? item.accent : defaults.accent,
       art: id === 'matte' && item?.art === 'Matte.webp' ? item.art : defaults.art

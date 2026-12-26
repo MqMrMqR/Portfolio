@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {pointerStroke,cutSilk,kickEquation} from '../project-background.js';
 import {normalizeProjects, projects} from '../projects.js';
 import assert from 'node:assert/strict';
 import { normalizeAppearance, titleText } from '../profile-appearance.js';
@@ -161,4 +162,34 @@ test('Temp keeps only new options and ignores obsolete project switches', () => 
   const saved=normalizeProjects({temp:{presets:false,analytics:false,liveCalc:false,other:true}},true);
   assert.deepEqual(saved.temp,{presets:false,zoom:true});
   assert.deepEqual(normalizeProjects(saved,true),saved);
+});
+
+test('carousel title effects are independent and older settings get project defaults', () => {
+  const old=normalizeProjects({matte:{motion:'__proto__'},homeMotion:['float']});
+  assert.deepEqual([old.homeMotion,...old.order.map(id=>old[id].motion)],['braces','sheen','float','rise']);
+  const custom=normalizeProjects({homeMotion:'still',instagram:{motion:'fade'},calculator:{motion:'focus'},matte:{motion:'settle'}});
+  assert.deepEqual([custom.homeMotion,...custom.order.map(id=>custom[id].motion)],['still','fade','focus','settle']);
+  assert.deepEqual(normalizeProjects(custom,true),custom);
+});
+
+test('only a fast stroke crossing an equation transfers velocity in the stroke direction', () => {
+  const item={x:50,y:60,angle:0,phase:0,size:25,text:'sin θ',dx:0,dy:0};
+  const swipe=(x,x2,y,ms)=>pointerStroke({x,y,time:0},{x:x2,y,time:ms});
+  kickEquation(item,swipe(45,55,60,90),1);
+  kickEquation(item,swipe(0,100,5,16),1);
+  assert.equal(item.dx,0);
+  kickEquation(item,swipe(100,0,60,30),1);
+  assert.ok(item.dx<0 && item.dy===0);
+  assert.equal(swipe(0,100,60,500),undefined);
+});
+
+test('a ribbon graze only cuts the touched part until a stroke crosses the remaining width', () => {
+  const part={cuts:{},until:0};
+  const section={x:0,y:0,nx:0,ny:30,spread:30,u:.5,t:.5};
+  const points=[{},section,{}];
+  const stroke=(y,y2)=>pointerStroke({x:0,y,time:0},{x:0,y:y2,time:50});
+  assert.equal(cutSilk(part,points,stroke(-36,-17),1),undefined);
+  assert.ok(part.cuts[1].high<0);
+  assert.equal(cutSilk(part,points,stroke(-17,3),1.05),undefined);
+  assert.equal(cutSilk(part,points,stroke(3,32),1.1),section);
 });
