@@ -7,13 +7,14 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Admin Panel · MqR</title>
   <link rel="preconnect" href="https://ebufvcuxcypoxwbvcbjg.supabase.co" crossorigin>
-  <link rel="stylesheet" href="profile.css?v=1e3362dac7e0">
-  <link rel="stylesheet" href="connect.css?v=1e3362dac7e0">
-  <link rel="stylesheet" href="showcase.css?v=1e3362dac7e0">
-  <link rel="stylesheet" href="studio.css?v=1e3362dac7e0">
-  <link rel="stylesheet" href="workspace-frame.css?v=1e3362dac7e0">
-  <script type="module" src="workspace-frame.js?v=1e3362dac7e0"></script>
-  <script type="module" src="editor.js?v=1e3362dac7e0"></script>
+  <link rel="stylesheet" href="profile.css?v=09f92aabd678">
+  <link rel="stylesheet" href="connect.css?v=09f92aabd678">
+  <link rel="stylesheet" href="showcase-extra.css?v=09f92aabd678">
+  <link rel="stylesheet" href="showcase.css?v=09f92aabd678">
+  <link rel="stylesheet" href="studio.css?v=09f92aabd678">
+  <link rel="stylesheet" href="workspace-frame.css?v=09f92aabd678">
+  <script type="module" src="workspace-frame.js?v=09f92aabd678"></script>
+  <script type="module" src="editor.js?v=09f92aabd678"></script>
 </head>
 <body class="studio">
   <div class="workspace-surface">
@@ -152,6 +153,13 @@
           <label class="check-row"><input type="checkbox" id="autoplay-projects"> Rotate after 30 seconds of inactivity</label>
           <div id="project-fields"></div>
         </fieldset>
+        <fieldset id="temp-options" hidden>
+          <legend>Temp</legend>
+          <div class="temp-heading"><p>Try each change independently. Save profile to publish.</p>
+            <button class="connect-button" type="button" data-enable>Enable all</button>
+            <button class="connect-button" type="button" data-disable>Disable all</button>
+          </div>
+        </fieldset>
       </form>
       <section id="project-preview" hidden aria-label="Project preview"></section>
             <section class="appearance-preview" aria-label="Live preview">
@@ -241,6 +249,13 @@
         <div id="traffic-plot" role="group" aria-label="Views over time"></div>
         <div id="traffic-axis"></div>
         <p class="file-note">Homepage loads, including refreshes · Riyadh time · Updates every minute</p>
+        <div class="interactions project-stats">
+          <header class="file-heading"><h2>Project engagement</h2><span id="project-period"></span></header>
+          <div class="stats-scroll"><table><thead><tr><th>Project</th><th>Views</th><th>Avg. time</th><th>Demos</th><th>Launch / download</th><th>GitHub</th></tr></thead>
+          <tbody id="project-counts"></tbody></table></div>
+          <p class="file-note" id="project-summary"></p>
+          <p class="file-note">Views include autoplay. Time counts visible visits that have ended. Link clicks count attempts, not completed downloads.</p>
+        </div>
         <div class="interactions">
           <header class="file-heading"><h2>Social interactions</h2><span id="social-period"></span></header>
           <p class="file-note">Each link click and successful username copy counts once. Repeat actions count separately.</p>

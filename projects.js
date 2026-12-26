@@ -1,3 +1,4 @@
+import { tempSettings } from './temp.js?v=09f92aabd678';
 const base = 'https://github.com/MqMrMqR/';
 export const projects = {
   instagram: {
@@ -28,7 +29,7 @@ export const fields = {
 };
 
 export function normalizeProjects(raw, strict = false) {
-  const result = { order: [], autoplay: raw?.autoplay !== false };
+  const result = { order: [], temp:tempSettings(raw?.temp), autoplay: raw?.autoplay !== false };
   for (const id of [...(Array.isArray(raw?.order) ? raw.order : []), ...Object.keys(projects)]) {
     if (typeof id !== 'string' || !Object.hasOwn(projects,id) || result.order.includes(id)) continue;
     result.order.push(id);

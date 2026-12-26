@@ -8,7 +8,7 @@ const signingKeys = await crypto.subtle.generateKey({name:'ECDSA', namedCurve:'P
 const pub = Buffer.from(await crypto.subtle.exportKey('spki',signingKeys.publicKey)).toString('base64');
 async function signed(request, config, context) {
   const route = new URL(request.url).pathname.split('/').pop();
-  if (['social','view','connect'].includes(route)) {
+  if (['social','view','project','connect'].includes(route)) {
     const stamp = String(Date.now());
     const bytes = new TextEncoder().encode([route,stamp,await request.clone().text()].join('\n'));
     const sig = await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'}, signingKeys.privateKey, bytes);
@@ -429,7 +429,7 @@ test('the proxy requires recent homepage visits, limits sources and signs reques
   const deny = {limit: async () => ({success:false})};
   const bindings = {
     MQR_SIGNING_KEY: Buffer.from(await crypto.subtle.exportKey('pkcs8',signingKeys.privateKey)).toString('base64'),
-    PAGE_VIEW:allow, SOCIAL:allow, EVENT_BUDGET:allow, GUEST_LOGIN:deny, GUEST_ACTION:allow
+    PAGE_VIEW:allow, SOCIAL:allow, PROJECT:allow, EVENT_BUDGET:allow, GUEST_LOGIN:deny, GUEST_ACTION:allow
   };
   globalThis.fetch = async () => new Response('page');
   const page = await proxy.fetch(new Request(origin+'/'),bindings);
@@ -452,9 +452,14 @@ test('the proxy requires recent homepage visits, limits sources and signs reques
   assert.equal((await proxy.fetch(req('connect',{op:'login'}),bindings)).status,429);
   assert.equal((await proxy.fetch(req('view',{}),bindings)).status,403);
   assert.equal((await proxy.fetch(req('view',{},cookie),bindings)).status,200);
+  const event={id:'calculator',action:'time',seconds:3600};
+  assert.equal((await proxy.fetch(req('project',event),bindings)).status,403);
+  assert.equal((await proxy.fetch(req('project',event,cookie),bindings)).status,200);
+  bindings.PROJECT=deny;
+  assert.equal((await proxy.fetch(req('project',event,cookie),bindings)).status,429);
   bindings.EVENT_BUDGET=deny;
   assert.equal((await proxy.fetch(req('view',{},cookie),bindings)).status,429);
-  assert.equal(writes,1);
+  assert.equal(writes,2);
 });
 
 test('the Windows feed needs its own credential and returns only new headers',async()=>{
@@ -472,4 +477,17 @@ test('the Windows feed needs its own credential and returns only new headers',as
   assert.equal((await poll('b'.repeat(64),2)).status,401);
   assert.equal((await poll(key,-1)).status,400);
   assert.deepEqual(await (await poll(key,2)).json(),{messages:[]});
+});
+
+test('project activity is validated before recording aggregate metrics', async()=>{
+  const calls=[];
+  const hit=body=>signed(new Request(env.SITE_ORIGIN+'/api/device-session/project',{
+    method:'POST', headers:{Origin:env.SITE_ORIGIN,'Content-Type':'application/json'}, body:JSON.stringify(body)
+  }),{...env,connectClient:async()=>({rpc(...args){calls.push(args);return {error:null};}})},{});
+  for (const body of [{id:'other',action:'demo'},{id:'matte',action:'html'},
+      {id:'calculator',action:'time',seconds:4000},{id:'matte',action:'view',seconds:17}]) {
+    assert.equal((await hit(body)).status,400);
+  }
+  assert.equal((await hit({id:'calculator',action:'time',seconds:18})).status,200);
+  assert.deepEqual(calls,[['record_project_action',{p_project:'calculator',p_action:'time',p_seconds:18}]]);
 });

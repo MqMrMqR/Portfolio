@@ -1,13 +1,15 @@
-import { fields, normalizeProjects, projects } from './projects.js?v=1e3362dac7e0';
-import { cover, setTheme } from './showcase.js?v=1e3362dac7e0';
+import { mountTemp } from './temp.js?v=09f92aabd678';
+import { fields, normalizeProjects, projects } from './projects.js?v=09f92aabd678';
+import { cover, setTheme } from './showcase.js?v=09f92aabd678';
 
 export function projectEditor() {
   const list = document.querySelector('#project-fields');
   const autoplay = document.querySelector('#autoplay-projects');
   const surface = document.querySelector('#project-preview');
+  const temp = mountTemp(document.querySelector('#temp-options'));
   let active;
   function read() {
-    const data = { autoplay: autoplay.checked, order: [] };
+    const data = { temp:temp.read(), autoplay: autoplay.checked, order: [] };
     for (const row of list.children) {
       const id = row.dataset.id;
       data.order.push(id);
@@ -82,6 +84,7 @@ export function projectEditor() {
   function show(value) {
     const data = normalizeProjects(value);
     active ||= data.order[0];
+    temp.show(data.temp);
     autoplay.checked = data.autoplay;
     list.replaceChildren(...data.order.map(id=>rowFor(id,data[id])));
     list.querySelector('[data-id="'+active+'"]').open=true;

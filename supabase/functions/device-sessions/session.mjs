@@ -238,7 +238,7 @@ async function verifiedInput(request, env, route, maxBytes) {
 }
 
 const allowedMethods = {
-  alerts: 'POST', view: 'POST', social: 'POST', connect: 'POST', 'connect-admin': 'POST',
+  alerts: 'POST', view: 'POST', social: 'POST', project: 'POST', connect: 'POST', 'connect-admin': 'POST',
   capability: 'GET', status: 'GET', devices: 'GET', remember: 'POST', revoke: 'POST',
   lock: 'POST', mail: 'POST', profile: 'POST', 'profile-settings': 'GET'
 };
@@ -270,6 +270,17 @@ async function handle(request, env, context) {
     }
     await credentialKey(env);
     return json({ rememberDevice: true });
+  }
+  if (route === 'project') {
+    const {id, action, seconds=0} = await verifiedInput(request, env, route, 64);
+    if (!['instagram','calculator','matte'].includes(id) ||
+        !['view','demo','open','github','time'].includes(action) ||
+        !Number.isInteger(seconds) || seconds<0 || seconds>3600 || (action!=='time' && seconds!==0)) {
+      return json({error:'Invalid event.'},400);
+    }
+    const db = await env.connectClient();
+    const {error} = await db.rpc('record_project_action',{p_project:id,p_action:action,p_seconds:seconds});
+    return error ? json({error:'Unavailable.'},503) : json({ok:true});
   }
   if (route === 'social') {
     const {platform,action} = await verifiedInput(request, env, route, 64);

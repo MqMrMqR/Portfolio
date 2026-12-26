@@ -1,0 +1,9 @@
+html,body { overflow:hidden; background:transparent; height:100%; padding:0; min-height:0; }
+.editions { display:none; }
+body main { width:min(94vw,45vh); filter:drop-shadow(0 5px 5px #1b221c55); }
+button.guide .cap { opacity:1; outline:2px solid #caff46; outline-offset:1px; filter:brightness(1.22); box-shadow:0 0 14px 4px #b3fc26ba; }
+body:not(.press) .cap { transition:none; opacity:0; }
+body:not(.press) #glass * { animation:none; }
+body.press #glass { animation:wake .47s ease-out; }
+@keyframes wake { 0% {filter:brightness(.6)} 62% {filter:brightness(1.2)} }
+@media(prefers-reduced-motion:reduce){ body.press #glass { animation:none; } }

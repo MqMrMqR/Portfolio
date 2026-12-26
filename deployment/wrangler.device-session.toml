@@ -41,3 +41,8 @@ simple = { limit = 12, period = 60 }
 name = "EVENT_BUDGET"
 namespace_id = "867035"
 simple = { limit = 240, period = 60 }
+
+[[ratelimits]]
+name = "PROJECT"
+namespace_id = "867036"
+simple = { limit = 45, period = 60 }

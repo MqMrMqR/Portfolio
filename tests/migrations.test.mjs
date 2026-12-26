@@ -50,7 +50,7 @@ test('fresh schema replay, owner-only writes, conflict guard and lazy attachment
     await db.exec('set role service_role');
     for (const role of ['anon','authenticated']) {
       await db.exec('set role ' + role);
-      for (const sql of ['select * from public.social_activity',"select public.site_traffic('24h')",
+      for (const sql of ['select * from public.project_activity',"select public.record_project_action('matte','time',23)",'select * from public.social_activity',"select public.site_traffic('24h')",
             "select public.record_social_action('discord','copy')"]) {
         await assert.rejects(db.query(sql), { code:'42501' });
       }
@@ -92,11 +92,14 @@ test('fresh schema replay, owner-only writes, conflict guard and lazy attachment
     assert.equal((await db.query("select public.admin_summary()->>'active' as active")).rows[0].active,'1');
     assert.equal((await db.query("select count(*)::int as n from public.admin_events where area='Connect'")).rows[0].n,1);
     await db.exec("select public.record_home_view(); select public.record_home_view()");
+    await db.exec("select public.record_project_action('matte','time',23); select public.record_project_action('matte','time',16)");
+    await assert.rejects(db.query("select public.record_project_action('unknown','view',0)"),{code:'23514'});
     await db.exec("select public.record_social_action('discord','copy'); select public.record_social_action('discord','copy'); select public.record_social_action('github','open')");
     await db.exec("insert into public.social_activity values(now()-interval '3 days','github','open',5),(now()-interval '40 days','github','open',7)");
     await assert.rejects(db.query("select public.record_social_action('github','copy')"),{code:'23514'});
     for (const [range, count] of [['24h',24], ['7d',7], ['30d',30]]) {
       const chart = (await db.query('select public.site_traffic($1) stats',[range])).rows[0].stats;
+      assert.deepEqual(chart.projects,[{project:'matte',action:'time',count:2,seconds:39}]);
       assert.equal(chart.points.length, count);
       assert.equal(chart.total, 2);
       assert.equal(chart.social.find(row=>row.platform==='discord').period,2);

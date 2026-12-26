@@ -1,5 +1,5 @@
-import { platforms } from './profile-content.js?v=1e3362dac7e0';
-import { request } from './connect.js?v=1e3362dac7e0';
+import { platforms } from './profile-content.js?v=09f92aabd678';
+import { request } from './connect.js?v=09f92aabd678';
 
 export function manageTraffic(owner) {
   const $ = selector => document.querySelector(selector);
@@ -45,7 +45,36 @@ export function manageTraffic(owner) {
     const total = key => fmt(counts.reduce((sum,item)=>sum+item[key],0));
     $('#social-summary').textContent = total('opens')+' link clicks · '+total('copies')+' copies · '+total('period')+' interactions';
   }
-  function draw({ points, total, social }) {
+  function drawProjects(rows) {
+    const body = $('#project-counts');
+    body.replaceChildren();
+    $('#project-period').textContent=range;
+    if (!Array.isArray(rows)) {
+      $('#project-summary').textContent='Project data unavailable.';
+      return;
+    }
+    const names={instagram:'Instagram replica',calculator:'MqR Calculator',matte:'Matte'};
+    const totals=Object.keys(names).map(id=>{
+      const get=action=>rows.find(r=>r.project===id && r.action===action);
+      const count=action=>get(action)?.count||0;
+      const seconds=count('time') ? Math.round(get('time').seconds/count('time')) : null;
+      const tr=document.createElement('tr');
+      for(const item of [names[id],count('view'),seconds===null?'—':Math.floor(seconds/60)+'m '+seconds%60+'s',
+          count('demo'),count('open'),count('github')]) {
+        const td=document.createElement(tr.children.length?'td':'th');
+        td.textContent=typeof item==='number'?fmt(item):item;
+        tr.append(td);
+      }
+      body.append(tr);
+      return {id,events:count('demo')+count('open')+count('github')};
+    });
+    const top=totals.sort((a,b)=>b.events-a.events)[0];
+    $('#project-summary').textContent=top.events ?
+      'Most interactions · '+totals.filter(t=>t.events===top.events).map(t=>names[t.id]).join(' & ')+' · '+fmt(top.events)
+      : 'No interactions in this period.';
+  }
+  function draw({ points, total, social, projects }) {
+    drawProjects(projects);
     if (Array.isArray(social)) drawSocial(social);
     else $('#social-summary').textContent = 'Social data unavailable. Refresh to retry.';
     const axis = $('#traffic-axis');
@@ -87,6 +116,8 @@ export function manageTraffic(owner) {
   async function update(reset = false) {
     const current = ++sequence;
     if (reset) {
+      $('#project-counts').replaceChildren();
+      $('#project-summary').textContent='';
       $('#social-counts').replaceChildren();
       $('#social-summary').textContent = '';
       $('#social-period').textContent = range;

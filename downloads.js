@@ -1,5 +1,5 @@
-import { enter } from './page-motion.js?v=1e3362dac7e0';
-import { request, getSession, clearSession, showFiles } from './connect.js?v=1e3362dac7e0';
+import { enter } from './page-motion.js?v=09f92aabd678';
+import { request, getSession, clearSession, showFiles } from './connect.js?v=09f92aabd678';
 
 if (self !== top) throw Error('Open this page directly.');
 const token = getSession();

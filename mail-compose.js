@@ -1,4 +1,4 @@
-import { composerHtml, safeMailUrl, validOutgoingHtml } from './mail-format.js?v=1e3362dac7e0';
+import { composerHtml, safeMailUrl, validOutgoingHtml } from './mail-format.js?v=09f92aabd678';
 
 export function richComposer(editor, toolbar, linkPanel) {
   const urlField = linkPanel.querySelector('input');

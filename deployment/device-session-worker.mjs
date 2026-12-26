@@ -51,7 +51,7 @@ async function protect(request, env, route, headers) {
     const epoch = Math.floor(Date.now() / 600000);
     if (!cookie || ![epoch, epoch - 1].includes(Number(cookie[1])) ||
         cookie[2] !== await pageProof(env.MQR_SIGNING_KEY, cookie[1])) return reject(403);
-    const limiter = route === 'view' ? env.PAGE_VIEW : env.SOCIAL;
+    const limiter = route === 'view' ? env.PAGE_VIEW : route === 'project' ? env.PROJECT : env.SOCIAL;
     if (!(await limiter.limit({key: ip})).success ||
         !(await env.EVENT_BUDGET.limit({key:'site'})).success) return reject(429);
   }
@@ -112,6 +112,10 @@ export default {
       if (url.protocol !== 'https:' || !hosts.has(url.hostname)) return upstream;
       const response = new Response(upstream.body, upstream);
       response.headers.set('Strict-Transport-Security', hsts);
+      if (url.pathname === '/projects/engine/index.html') {
+        response.headers.append('Content-Security-Policy', "frame-ancestors 'self'");
+        response.headers.set('X-Frame-Options','SAMEORIGIN');
+      }
       if (pages.has(url.pathname)) {
         if (!response.headers.get('Content-Security-Policy')?.includes("frame-ancestors 'none'")) {
           response.headers.append('Content-Security-Policy', "frame-ancestors 'none'");
@@ -141,10 +145,10 @@ export default {
     }
     const sessionCookie = request.headers.get('cookie')?.split(';').map(value => value.trim())
       .find(value => value.startsWith('__Host-mqr-device='));
-    if (sessionCookie && !['social','view','connect'].includes(route)) headers.set('cookie', sessionCookie);
+    if (sessionCookie && !['social','view','project','connect'].includes(route)) headers.set('cookie', sessionCookie);
     try {
       let body = request.body;
-      if (['social','view','connect'].includes(route)) {
+      if (['social','view','project','connect'].includes(route)) {
         body = await protect(request, env, route, headers);
         if (body instanceof Response) return body;
       }
