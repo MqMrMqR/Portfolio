@@ -1,4 +1,4 @@
-import { sharedEffects } from './shared-effects.js?v=7b717c97ea62';
+import { sharedEffects } from './shared-effects.js?v=290f46af3d21';
 const surface = document.querySelector('.workspace-surface');
 // The live profile preview has its own canvas, pointer coordinates and colors.
 surface.querySelector('#theme-preview')?.addEventListener('pointermove', event => {

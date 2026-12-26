@@ -21,8 +21,8 @@ export function engagement() {
   }
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
   window.addEventListener('pagehide',end);
-  return {hit, visit(id,page,enabled) {
-    const key=enabled && id!=='home' ? id : null;
+  return {hit, visit(id,page) {
+    const key=id!=='home' ? id : null;
     if (active!==key) {
       end();
       active=key;
@@ -38,7 +38,11 @@ export function pointerEffects(site) {
   const layer=document.createElement('div');
   layer.className='project-light';
   layer.setAttribute('aria-hidden','true');
-  site.append(layer);
+  const ribbon=document.createElement('div');
+  ribbon.className='ig-ribbon';
+  ribbon.setAttribute('aria-hidden','true');
+  ribbon.append(document.createElement('div'));
+  site.append(layer,ribbon);
   let idle, frame;
   const allow=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
   function reset(){
@@ -55,8 +59,8 @@ export function pointerEffects(site) {
       const x=event.clientX-area.left,y=event.clientY-area.top;
       site.style.setProperty('--px',x/area.width-.5);
       site.style.setProperty('--py',y/area.height-.5);
-      layer.style.setProperty('--lx',x+'px');
-      layer.style.setProperty('--ly',y+'px');
+      site.style.setProperty('--lx',x+'px');
+      site.style.setProperty('--ly',y+'px');
       site.setAttribute('data-tracking','');
     });
     clearTimeout(idle);
@@ -65,15 +69,15 @@ export function pointerEffects(site) {
   site.addEventListener('pointerleave',reset);
 }
 
-export function cinematic(node,enter,enabled) {
+export function cinematic(node,enter) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const opts={duration:enter?290:155,easing:'ease-out'};
-  if (!enabled || !enter) return node.animate([{opacity:enter?0:1},{opacity:enter?1:0}],{...opts,fill:enter?'none':'forwards'});
+  if (!enter) return node.animate([{opacity:1},{opacity:0}],{...opts,fill:'forwards'});
   const spring={duration:470,easing:'cubic-bezier(.19,.85,.25,1)',fill:'backwards'};
-  const copy=node.querySelector('.project-copy');
+  const copy=node.querySelector('.project-copy:not([hidden])');
   if (!copy) return node.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],spring);
   [...copy.children].forEach((child,i)=>child.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],
     {...spring,delay:[0,0,70,120,135][i]??140}));
-  const art=copy.nextElementSibling;
-  if(art)art.animate([{opacity:0,scale:'.96'},{opacity:1,scale:'1'}],{...spring,duration:560});
+  const art=node.querySelector('.machine')||copy.nextElementSibling;
+  if(art&&!art.matches('.machine'))art.animate([{opacity:0,scale:'.96'},{opacity:1,scale:'1'}],{...spring,duration:560});
 }

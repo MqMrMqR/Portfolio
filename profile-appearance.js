@@ -1,4 +1,4 @@
-import { normalizeMotion } from './page-motion.js?v=7b717c97ea62';
+import { normalizeMotion } from './page-motion.js?v=290f46af3d21';
 export const colorGroups = {
   'Title and intro': {
     'name-text': ['Name', '#a5d6ff'],

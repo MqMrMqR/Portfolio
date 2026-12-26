@@ -157,14 +157,8 @@ test('project settings reject unsafe URLs on save and safely fall back on read',
   assert.equal(safe.instagram.art,projects.instagram.art);
 });
 
-test('Temp saves known switches independently and handles old profiles', () => {
-  const base=normalizeProjects().temp;
-  assert.ok(base.progress && base.history && base.liveCalc && base.phoneDemo);
-  const edited=normalizeProjects({temp:{progress:false,analytics:false,liveCalc:false,other:true}},true);
-  assert.equal(edited.temp.progress,false);
-  assert.equal(edited.temp.analytics,false);
-  assert.equal(edited.temp.liveCalc,false);
-  assert.ok(edited.temp.phoneDemo);
-  assert.equal(edited.temp.other,undefined);
-  assert.deepEqual(normalizeProjects(edited,true),edited);
+test('Temp keeps only new options and ignores obsolete project switches', () => {
+  const saved=normalizeProjects({temp:{presets:false,analytics:false,liveCalc:false,other:true}},true);
+  assert.deepEqual(saved.temp,{presets:false,zoom:true});
+  assert.deepEqual(normalizeProjects(saved,true),saved);
 });

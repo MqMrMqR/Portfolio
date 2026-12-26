@@ -179,20 +179,35 @@ export function bindPointer(surface, { magnetic = true } = {}) {
   window.addEventListener('blur', hidePointerEffects);
   finePointer.addEventListener('change', hidePointerEffects);
 
-  if (magnetic) for (const button of surface.querySelectorAll('.masthead-actions > *, .wordmark')) {
-    button.addEventListener('pointerleave', () => {
+  if (magnetic) {
+    let button;
+    const clear=()=>{
+      if(!button)return;
+      button.closest('.page-track')?.querySelector('.page-indicator')?.style.removeProperty('translate');
       button.style.removeProperty('--profile-shift-x');
       button.style.removeProperty('--profile-shift-y');
-    });
-    button.addEventListener('pointermove', event => {
-      if (!finePointer.matches || event.pointerType !== 'mouse') return;
-      const box = button.getBoundingClientRect();
-      button.style.setProperty('--edge-x', event.clientX - box.left + 'px');
-      button.style.setProperty('--edge-y', event.clientY - box.top + 'px');
-      const offset = (point, edge, size) => Math.max(-3, Math.min(3, (point - edge - size / 2) * .12)) + 'px';
-      button.style.setProperty('--profile-shift-x', offset(event.clientX, box.left, box.width));
-      button.style.setProperty('--profile-shift-y', offset(event.clientY, box.top, box.height));
-    }, { passive: true });
+      button=null;
+    };
+    surface.addEventListener('pointermove',event=>{
+      const next=event.target.closest('.masthead-actions > *, .wordmark, .project-links a, .showcase button, .showcase .file-picker, .showcase select, .profile-copy');
+      if(next!==button)clear();
+      if(!next||!finePointer.matches||event.pointerType!=='mouse'||event.buttons||
+          next.matches(':disabled, .demo-mask, .blackout-layer, .open-calc, .mechanical-key, .screen-zoom'))return;
+      button=next;
+      const box=button.getBoundingClientRect();
+      const x=event.clientX-box.left,y=event.clientY-box.top;
+      button.style.setProperty('--edge-x',x+'px');
+      button.style.setProperty('--edge-y',y+'px');
+      const offset=(pos,size)=>Math.max(-3,Math.min(3,(pos-size/2)*.12))+'px';
+      button.style.setProperty('--profile-shift-x',offset(x,box.width));
+      button.style.setProperty('--profile-shift-y',offset(y,box.height));
+      if(button.matches('.page-dot[aria-current=true]')){
+        button.parentElement.querySelector('.page-indicator').style.translate=offset(x,box.width)+' '+offset(y,box.height);
+      }
+    },{passive:true});
+    surface.addEventListener('pointerleave',clear);
+    window.addEventListener('blur',clear);
+    finePointer.addEventListener('change',clear);
   }
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) hidePointerEffects(); });

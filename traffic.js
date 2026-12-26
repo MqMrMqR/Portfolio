@@ -1,5 +1,5 @@
-import { platforms } from './profile-content.js?v=7b717c97ea62';
-import { request } from './connect.js?v=7b717c97ea62';
+import { platforms } from './profile-content.js?v=290f46af3d21';
+import { request } from './connect.js?v=290f46af3d21';
 
 export function manageTraffic(owner) {
   const $ = selector => document.querySelector(selector);

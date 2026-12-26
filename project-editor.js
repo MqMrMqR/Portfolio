@@ -1,6 +1,6 @@
-import { mountTemp } from './temp.js?v=7b717c97ea62';
-import { fields, normalizeProjects, projects } from './projects.js?v=7b717c97ea62';
-import { cover, setTheme } from './showcase.js?v=7b717c97ea62';
+import { mountTemp } from './temp.js?v=290f46af3d21';
+import { fields, normalizeProjects, projects } from './projects.js?v=290f46af3d21';
+import { cover, setTheme } from './showcase.js?v=290f46af3d21';
 
 export function projectEditor() {
   const list = document.querySelector('#project-fields');

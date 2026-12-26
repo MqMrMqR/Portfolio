@@ -1,3 +1,4 @@
+import { drive } from './road.js?v=290f46af3d21';
 const shapes = {
   Fade:[{opacity:0},{opacity:1}],
   Wipe:['inset(0 100% 0 0)','inset(0 0% 0 0)'],
@@ -16,11 +17,46 @@ function transition(el,name,appear,done){
 }
 const scenes={
   sunset:'<div class="mountains"></div><div class="pine-line"></div>',
-  game:'<div class="game-road"></div><div class="game-hud"><b>P 01 / 12</b><b>02:17.89</b><strong>184 <small>km/h</small></strong></div>',
+  game:'<canvas width="960" height="540" aria-hidden="true"></canvas><div class="game-hud"><b>P 01 / 12</b><b>02:17.89</b><strong>184 <small>km/h</small></strong></div>',
   desktop:'<div class="desktop-wall"></div><div class="desktop-window"><b>Documents</b><span>Projects</span><span>Invoices</span><span>Personal</span></div><div class="desktop-task"><i></i><i></i><i></i><i></i><time>12:45</time></div>'
 };
 
-export function matteDemo(hero,stage,schedule,features){
+export function blackoutControl(site,schedule){
+  const layer=document.createElement('button');
+  layer.type='button';
+  layer.className='blackout-layer';
+  layer.setAttribute('aria-label','Exit blackout. Click or press Escape.');
+  layer.hidden=true;
+  site.append(layer);
+  let previous,fx,active=false;
+  const blocked=[];
+  function close(){
+    if(!active)return;
+    active=false;
+    for(const node of blocked.splice(0))node.inert=false;
+    previous?.focus?.({preventScroll:true});
+    transition(layer,fx,false,()=>{if(!active)layer.hidden=true;});
+    schedule();
+  }
+  layer.onclick=close;
+  layer.oncontextmenu=e=>{e.preventDefault();close();};
+  document.addEventListener('keydown',e=>{
+    if(active&&e.key==='Escape'){e.preventDefault();close();}
+  });
+  return {active:()=>active,close,show(effect='Fade'){
+    if(active)return;
+    previous=document.activeElement;
+    fx=effect;
+    active=true;
+    for(const node of site.children)if(node!==layer&&!node.inert){blocked.push(node);node.inert=true;}
+    layer.hidden=false;
+    layer.focus({preventScroll:true});
+    transition(layer,fx,true);
+    schedule();
+  }};
+}
+
+export function matteDemo(hero,blackout,schedule,options){
   hero.classList.add('matte-lab');
   const $=s=>hero.querySelector(s);
   $('.project-title').textContent='Mask the view';
@@ -39,11 +75,11 @@ export function matteDemo(hero,stage,schedule,features){
   const add=$('.toggle-mask'),remove=$('.remove-mask'),activate=$('.toggle-blackout'),compare=$('.compare-masks');
   const slider=$('[type=range]'),color=$('[type=color]'),picker=$('.mask-options select'),lock=$('[type=checkbox]');
   const undo=$('.undo-mask'),redo=$('.redo-mask'),upload=$('[type=file]'),dims=$('.mask-size');
-  let maskFX='Zoom',blackFX='Fade',photo,serial=0,black=false,drag,raw=false,disposed=false;
+  let maskFX='Zoom',blackFX='Fade',photo,serial=0,live=true,stopRoad,drag,raw=false,disposed=false;
   let masks=[],selected,editSnapshot;
   const past=[],future=[];
   const nodes=new Map();
-  if(features.motion){
+  {
     const row=document.createElement('div');
     row.className='motion-picks';
     for(const [title,value] of [['Masks',maskFX],['Blackout',blackFX]]){
@@ -59,15 +95,14 @@ export function matteDemo(hero,stage,schedule,features){
     }
     $('.project-copy').append(row);
   }
-  if(features.scenes){env.add(new Option('Game HUD','game'));env.add(new Option('Desktop','desktop'));}
-  env.hidden=!features.scenes&&!features.localImage;
-  $('.file-picker').hidden=!features.localImage;
-  undo.hidden=redo.hidden=!features.history;
-  compare.hidden=!features.compare;
+  {env.add(new Option('Game HUD','game'));env.add(new Option('Desktop','desktop'));}
   function drawScene(){
+    stopRoad?.();
+    stopRoad=null;
     scene.className='scene scene-'+env.value;
     scene.style.backgroundImage='';
     scene.innerHTML=scenes[env.value]||'';
+    if(env.value==='game'&&live)stopRoad=drive(scene);
     if(env.value==='photo'&&photo)scene.style.backgroundImage='url("'+photo+'")';
   }
   env.onchange=drawScene;
@@ -90,9 +125,23 @@ export function matteDemo(hero,stage,schedule,features){
     env.value='photo';drawScene();
     hint.textContent='Local preview only';
   };
+  if(options.presets){
+    const menu=document.createElement('select');
+    menu.setAttribute('aria-label','Quick masks');
+    for(const [label,key] of [['Quick masks',''],['Scoreboard','score'],['Cinema bars','bars']]) menu.add(new Option(label,key));
+    menu.onchange=()=>{
+      if(!menu.value)return;
+      const before=snapshot();
+      const slots=menu.value==='score'?[[.03,.03,.26,.13]]:[[0,0,1,.12],[0,.88,1,.12]];
+      masks=slots.map(([x,y,w,h])=>({id:++serial,x,y,w,h,color:'#000000',opacity:100,locked:false}));
+      raw=false;selected=masks[0];render();remember(before);
+      menu.value='';
+    };
+    $('.motion-picks').append(menu);
+  }
   function snapshot(){return JSON.stringify({masks,selected:selected?.id});}
   function remember(before){
-    if(!features.history||!before||before===snapshot())return;
+    if(!before||before===snapshot())return;
     past.push(before);
     if(past.length>50)past.shift();
     future.length=0;
@@ -115,6 +164,9 @@ export function matteDemo(hero,stage,schedule,features){
     Object.assign(el.style,{left:m.x*100+'%',top:m.y*100+'%',width:m.w*100+'%',height:m.h*100+'%'});
     el.style.setProperty('--mask-color',m.color);
     el.style.setProperty('--mask-opacity',m.opacity/100);
+    const rgb=parseInt(m.color.slice(1),16);
+    const light=((rgb>>16)*.299+((rgb>>8)&255)*.587+(rgb&255)*.114)>153;
+    el.style.setProperty('--mask-text',light?'#000a':'#fffa');
     el.classList.toggle('selected',m===selected);
     el.disabled=m.locked||raw;
   }
@@ -147,7 +199,8 @@ export function matteDemo(hero,stage,schedule,features){
         el.type='button';
         el.className='demo-mask shown';
         el.dataset.drag='';
-        el.setAttribute('aria-label','Mask '+m.id+'. Drag or use arrows to move. Double-click to lock.');
+        el.title='No borders or labels in the desktop app';
+        el.setAttribute('aria-label','Mask '+m.id+'. Drag or use arrows to move. Double-click to lock. No border in the desktop app.');
         el.innerHTML='<i></i><i></i><i></i><i></i>';
         view.append(el);
         nodes.set(m.id,el);
@@ -192,7 +245,6 @@ export function matteDemo(hero,stage,schedule,features){
   function snap(axis,start,size,side,extent){
     const guide=$('.align-'+axis);
     guide.hidden=true;
-    if(!features.align)return 0;
     const targets=[0,.5,1];
     const length=axis==='x'?'w':'h';
     for(const m of masks)if(m!==selected)targets.push(m[axis],m[axis]+m[length]/2,m[axis]+m[length]);
@@ -235,7 +287,7 @@ export function matteDemo(hero,stage,schedule,features){
       adjust('x',(e.clientX-drag.x)/w,c<0?0:c%2===0?-1:1,w);
       adjust('y',(e.clientY-drag.y)/h,c<0?0:c<2?-1:1,h);
       style(selected);
-      if(features.align){
+      {
         dims.hidden=false;
         dims.value=Math.round(selected.w*w)+' × '+Math.round(selected.h*h)+' px';
       }
@@ -257,43 +309,21 @@ export function matteDemo(hero,stage,schedule,features){
     };
   }
   render();
-  const overlay=document.createElement('button');
-  overlay.type='button';
-  overlay.className='blackout-layer';
-  overlay.setAttribute('aria-label','Exit blackout');
-  if(features.exitHint)overlay.innerHTML='<span>Tap anywhere or press Esc to exit</span>';
-  overlay.hidden=true;
-  stage.append(overlay);
-  let live=true;
-  function blackout(on,instant=false){
-    if(on===black)return;
-    black=on;
-    for(const el of stage.children)if(el!==overlay)el.inert=on;
-    if(on){
-      overlay.hidden=false;overlay.classList.add('shown');
-      overlay.focus({preventScroll:true});
-    }else if(!instant)activate.focus({preventScroll:true});
-    transition(overlay,instant?'Off':blackFX,on,()=>{if(!black){overlay.hidden=true;overlay.classList.remove('shown');}});
-    schedule();
-  }
   const keys=e=>{
-    if(!live||document.querySelector('dialog[open]'))return;
-    if(black){if(e.key==='Escape')blackout(false);return;}
-    if(features.history && (e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+    if(!live||document.querySelector('dialog[open]')||blackout.active())return;
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
       e.preventDefault();
       if(e.shiftKey)redo.click();else undo.click();
     }
   };
   document.addEventListener('keydown',keys);
-  activate.onclick=()=>blackout(true);
-  overlay.onclick=()=>blackout(false);
-  overlay.oncontextmenu=e=>{e.preventDefault();blackout(false);};
-  return {blackout,busy:()=>black||!!drag,
-    resume(){live=true;},
-    suspend(){live=false;blackout(false,true);},
+  activate.onclick=()=>blackout.show(blackFX);
+  return {blackFX:()=>blackFX,busy:()=>!!drag,
+    resume(){live=true;if(env.value==='game'&&!stopRoad)drawScene();},
+    suspend(){live=false;stopRoad?.();stopRoad=null;},
     dispose(){
-      disposed=true;blackout(false,true);
+      disposed=true;stopRoad?.();
       if(photo)URL.revokeObjectURL(photo);
-      document.removeEventListener('keydown',keys);overlay.remove();
+      document.removeEventListener('keydown',keys);
     }};
 }

@@ -1,4 +1,4 @@
-import { request, storageURL, transfer, showFiles } from './connect.js?v=7b717c97ea62';
+import { request, storageURL, transfer, showFiles } from './connect.js?v=290f46af3d21';
 
 export function manageConnect(owner) {
   const $ = selector => document.querySelector(selector);

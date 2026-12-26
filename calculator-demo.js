@@ -1,4 +1,4 @@
-export function calculatorDemo(hero,features,schedule) {
+export function calculatorDemo(hero,cover,schedule,open) {
   const $=s=>hero.querySelector(s);
   hero.classList.add('lab-calculator');
   $('.project-title').textContent='Try the calculator';
@@ -46,11 +46,11 @@ export function calculatorDemo(hero,features,schedule) {
     post('guide',n);
     schedule();
   }
-  const tour = features.tutorial ? action('Show steps',()=>guide(number)) : null;
+  const tour = action('Show steps',()=>guide(number));
   function randomNumber(){
     return ((number-1+1+Math.floor(Math.random()*8))%9)+1;
   }
-  if(features.challenge){
+  {
     action('Random equation',()=>{ if(running)stop();guide(randomNumber()); });
     action('Challenge',()=>{
       stop();
@@ -90,7 +90,7 @@ export function calculatorDemo(hero,features,schedule) {
       display.textContent='';
       screen.removeAttribute('aria-busy');
       for(const btn of bar.children)btn.disabled=false;
-      post('press',features.press&&!prevent.matches);
+      post('press',!prevent.matches);
       for(const key of pendingKeys.splice(0))post('key',key);
       return;
     }
@@ -100,9 +100,11 @@ export function calculatorDemo(hero,features,schedule) {
     if(d.type==='guide')display.textContent='X² − '+number*number+'   ·   '+d.key;
     if(d.type==='done')stop();
     if(d.type==='power' && expected===null) display.textContent=d.on?'Ready':'Display off';
-    if(d.type==='screen' && features.tutorial && expected==null && !running) {
+    if(d.type==='screen' && expected==null && !running) {
       if(d.total && d.step>=0){
-        display.innerHTML='<button type="button" aria-label="Previous step">←</button><span></span><button type="button" aria-label="Next step">→</button>';
+        if (!display.querySelector('.step-caption')) {
+          display.innerHTML='<button type="button" aria-label="Previous step">←</button><span class="step-caption"></span><button type="button" aria-label="Next step">→</button>';
+        }
         $('.lesson span').textContent=(d.step+1)+' / '+d.total+' · '+d.label;
         const [back,next]=display.querySelectorAll('button');
         back.disabled=d.step===0;
@@ -127,9 +129,34 @@ export function calculatorDemo(hero,features,schedule) {
   }
   window.addEventListener('message',onMessage);
   document.addEventListener('keydown',onKey);
-  hero.append(screen);
+  const lesson=hero.querySelector('.project-copy');
+  const front=cover.querySelector('.project-copy');
+  hero.prepend(front);
+  const machine=document.createElement('div');
+  machine.className='machine';
+  const overlay=document.createElement('button');
+  overlay.className='open-calc';
+  overlay.type='button';
+  overlay.setAttribute('aria-label','Try this calculator');
+  overlay.title='Try this calculator';
+  overlay.onclick=open;
+  machine.append(screen,overlay);
+  hero.append(machine);
+  function present(inDemo,animate){
+    active=inDemo;
+    lesson.hidden=!inDemo;
+    front.hidden=inDemo;
+    hero.classList.toggle('project-demo',inDemo);
+    hero.classList.toggle('calc-cover',!inDemo);
+    screen.inert=!inDemo;
+    overlay.hidden=inDemo;
+    if(animate&&!prevent.matches){
+      const copy=inDemo?lesson:front;
+      copy.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:330,easing:'ease-out'});
+    }
+  }
   return {
-    busy:()=>running,
+    present,busy:()=>running,
     suspend(){active=false; if(running){stop();display.textContent='Press Show steps to start again.';}},
     resume(){active=true;},
     dispose(){clearTimeout(boot);window.removeEventListener('message',onMessage);document.removeEventListener('keydown',onKey);}

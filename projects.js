@@ -1,18 +1,18 @@
-import { tempSettings } from './temp.js?v=7b717c97ea62';
+import { tempSettings } from './temp.js?v=290f46af3d21';
 const base = 'https://github.com/MqMrMqR/';
 export const projects = {
   instagram: {
     title: 'Instagram replica', label: 'iOS 17+  /  SwiftUI',
     description: 'Switch accounts, build a feed and write both sides of a conversation. Everything stays on your iPhone.',
     action: 'Download IPA', href: base + 'Instagram-replica/releases/latest/download/Instagram-replica.ipa',
-    source: base + 'Instagram-replica', accent: '#ff5989', art: 'instagram.jpg', demo: 'Explore the app',
+    source: base + 'Instagram-replica', accent: '#ff5989', art: 'instagram.jpg', demo: 'App screens',
     note: 'Unofficial project. The IPA requires signing.'
   },
   calculator: {
     title: 'MqR Calculator', label: 'Web  /  Scientific & symbolic',
     description: 'A 50-key scientific calculator that shows its work. Factor expressions and follow each step on a dot-matrix display.',
     action: 'Open calculator', href: 'https://mqmrmqr.github.io/MqR-Calculator/?edition=MqR',
-    source: base + 'MqR-Calculator', accent: '#b0d752', art: 'Calculator.png', demo: 'Worked example',
+    source: base + 'MqR-Calculator', accent: '#b0d752', art: 'Calculator.png', demo: 'Try calculator',
     note: 'Runs in your browser. Also available offline.'
   },
   matte: {

@@ -1,6 +1,7 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=7b717c97ea62';
-import { projects, normalizeProjects } from './projects.js?v=7b717c97ea62';
-import { renderDemo } from './project-demos.js?v=7b717c97ea62';
+import { engagement, pointerEffects, cinematic } from './project-effects.js?v=290f46af3d21';
+import { projects, normalizeProjects } from './projects.js?v=290f46af3d21';
+import { blackoutControl } from './matte-demo.js?v=290f46af3d21';
+import { renderDemo } from './project-demos.js?v=290f46af3d21';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {
@@ -41,9 +42,21 @@ export function cover(id, item) {
     actions.append(link);
   }
   copy.append(label,title,desc,actions,create('small','project-note',item.note));
+  if(id==='instagram') {
+    const phones=control('View original app screens','phone-pair',null);
+    for (const file of ['Inbox','Home']) {
+      const shot=create('img');
+      shot.src='projects/'+file+'.png';
+      shot.alt='';
+      shot.draggable=false;
+      phones.append(shot);
+    }
+    hero.append(copy,phones);
+    return hero;
+  }
   const art = create('div','key-visual');
   const image = create('img');
-  image.alt = {instagram:'Feed and messages on two iPhones',calculator:'Calculator showing the factors of X² − 1',
+  image.alt = {calculator:'Calculator showing the factors of X² − 1',
     matte:item.art === 'Matte.webp' ? 'Matte workspace on a laptop' : 'Orange Matte key on a keyboard'}[id];
   image.src = 'projects/'+item.art;
   image.draggable = false;
@@ -76,22 +89,23 @@ export function createShowcase(site) {
   let data, ids, active = 'home', page = 0, paused = reduce.matches;
   let timer, swap, demo, gesture, current, fading, ring, visible;
   const metrics=engagement();
+  const blackout=blackoutControl(site,schedule);
   pointerEffects(site);
   const cache=new Map();
   const route=()=>location.hash.match(/^#(instagram|calculator|matte)(\/demo)?$/);
   function address(replace) {
-    if(!data.temp.links || (location.hash && !route()))return;
+    if(location.hash && !route())return;
     const hash=active==='home'?'':'#'+active+(page?'/demo':'');
     if (location.hash!==hash) history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search+hash);
   }
   function restore(){
-    if(!data?.temp.links)return;
+    if(!data)return;
     const path=route();
     if (path && ids.includes(path[1])) go(path[1],Number(!!path[2]),false,'restore');
     else if (!location.hash) go('home',0,false,'restore');
   }
   window.addEventListener('hashchange',restore);
-  window.addEventListener('pageshow',e=>{if(e.persisted){metrics.visit(active,page,data?.temp.analytics);schedule();}});
+  window.addEventListener('pageshow',e=>{if(e.persisted){metrics.visit(active,page);schedule();}});
   function trackLink(e) {
     const link=e.target.closest('.project-links a');
     if(link && !e.defaultPrevented && e.button===(e.type==='click'?0:1))metrics.hit(link.matches('.project-source')?'github':'open');
@@ -107,11 +121,11 @@ export function createShowcase(site) {
   function schedule() {
     clearTimeout(timer);
     if (ring) {ring.pause();ring.currentTime=0;}
-    if (!canRotate() || document.hidden || document.querySelector('dialog[open]') || demo?.busy?.()) return;
+    if (!canRotate() || document.hidden || document.querySelector('dialog[open]') || blackout.active() || demo?.busy?.()) return;
     ring?.play();
     timer = setTimeout(() => {
       if (document.querySelector('dialog[open]') || stage.matches(':focus-within') && stage.querySelector(':focus-visible') ||
-          document.getSelection()?.toString() || demo?.busy?.()) return schedule();
+          document.getSelection()?.toString() || blackout.active() || demo?.busy?.()) return schedule();
       move(1,'auto');
     },30000);
   }
@@ -145,7 +159,7 @@ export function createShowcase(site) {
     track.append(...topics.map((name,i)=>dot(name,()=>go(id,i))),create('i','page-indicator'));
     const action = control('','next-topic',()=>go(active,1-page));
     pages.replaceChildren(track,action);
-    if (data.temp.links) {
+    {
       const link=control('Copy direct link','copy-project',async()=>{
         const target=new URL(location.pathname,location.origin);
         target.hash=id+(page?'/demo':'');
@@ -163,10 +177,20 @@ export function createShowcase(site) {
       pages.append(link);
     }
   }
+  function paper(slot) {
+    if(slot.querySelector('.equation-paper'))return;
+    const grid=create('div','equation-paper');
+    grid.setAttribute('aria-hidden','true');
+    for(const eq of ['∫ x² dx','f′(x)','π ≈ 3.14159','Σ aₙ','x² − 1']) grid.append(create('i','',eq));
+    slot.prepend(grid);
+  }
   function go(id,index=0,immediate=false,mode='manual') {
     if (!ids.includes(id)) return;
     if (id===active && page===index && !immediate) return;
     const changed = active!==id;
+    const changingMode = !changed && !immediate && id==='calculator' && visible?.id===id && !visible.slot.hidden;
+    blackout.close();
+    for(const point of stage.querySelectorAll('.page-indicator'))point.style.removeProperty('translate');
     active = id;
     page = index;
     clearTimeout(swap);
@@ -190,63 +214,57 @@ export function createShowcase(site) {
       profile.hidden = !home;
       panel.hidden = home;
       if(visible) {
-        if(data.temp.remember && !immediate) visible.slot.hidden=true;
+        if(!immediate) visible.slot.hidden=true;
         else clearDemo(visible);
         visible=null;
       }
       panel.querySelector(':scope > .project-hero')?.remove();
-      if (!home && page) {
+      if (!home && (page || id==='calculator')) {
         visible=cache.get(id);
         if (!visible) {
           const slot=create('div','demo-slot');
           panel.append(slot);
-          visible={id,slot,api:renderDemo(slot,id,item,stage,schedule,data.temp)};
+          const front=id==='calculator'?cover(id,item):null;
+          visible={id,slot,api:renderDemo(slot,id,item,blackout,schedule,data.temp,front,()=>go(id,1))};
           cache.set(id,visible);
         }
         visible.slot.hidden=false;
         demo=visible.api;
         demo?.resume?.();
-        if(mode==='key') demo?.blackout?.(true);
+        demo?.present?.(!!page,changingMode);
+        if(id==='calculator')paper(visible.slot);
       } else if(!home) {
         const hero=cover(id,item);
         const art=hero.querySelector('.key-visual');
-        if(id==='matte' && data.temp.keyPress && !art.matches('.laptop')){
+        if(id==='matte' && !art.matches('.laptop')){
           const key=control('Press Matte key for blackout','mechanical-key',()=>{
-            if (key.disabled) return;
-            key.disabled=true;
             key.classList.add('depressed');
-            clearTimeout(swap);
-            swap=setTimeout(()=>go(id,1,false,'key'),reduce.matches?0:140);
+            setTimeout(()=>key.classList.remove('depressed'),160);
+            blackout.show();
           });
           key.title='Try Blackout';
           art.append(key);
         }
-        if(id==='matte' && data.temp.shortcut) {
+        if(id==='matte') {
           const shortcut=create('small','matte-shortcut','Windows shortcut  ');
           for(const name of ['Ctrl','Alt','Shift','F']) shortcut.append(create('kbd','',name));
           hero.querySelector('.project-copy').append(shortcut);
         }
-        if(id==='calculator' && data.temp.mathScene) {
-          const paper=create('div','equation-paper');
-          paper.setAttribute('aria-hidden','true');
-          for(const eq of ['∫ x² dx','f′(x)','π ≈ 3.14159','Σ aₙ','x² − 1']) paper.append(create('i','',eq));
-          hero.prepend(paper);
-        }
-        if(id==='instagram' && data.temp.phoneLight) art.append(create('i','phone-depth'));
+        if(id==='instagram') hero.querySelector('.phone-pair').onclick=()=>go(id,1);
         panel.prepend(hero);
       }
       current = home ? profile : visible?.slot || panel.firstElementChild;
       status.textContent = home ? 'Profile' : item.title + (page ? ' · '+projects[id].demo : '');
-      metrics.visit(id,page,data.temp.analytics);
+      metrics.visit(id,page);
       fading?.cancel();
-      if(!immediate)fading=cinematic(current,true,data.temp.cinematic);
+      if(!immediate&&!changingMode)fading=cinematic(current,true);
       schedule();
       if (window.scrollY > 0 && (changed || page || !home)) window.scrollTo(0,0);
     };
     fading?.cancel();
-    if (!current || immediate || reduce.matches) {if(current)current.inert=false;draw();}
+    if (!current || immediate || changingMode || reduce.matches) {if(current)current.inert=false;draw();}
     else {
-      fading=cinematic(current,false,data.temp.cinematic);
+      fading=cinematic(current,false);
       current.inert=true;
       swap=setTimeout(()=>{current.inert=false;draw();},155);
     }
@@ -260,11 +278,10 @@ export function createShowcase(site) {
     for(const entry of cache.values()) clearDemo(entry);
     visible=demo=null;
     data = next;
-    site.dataset.features=Object.keys(data.temp).filter(k=>data.temp[k]).join(' ');
     ids = ['home',...data.order.filter(id=>data[id].enabled)];
     const track = create('div','page-track');
     track.append(...ids.map(id=>dot(id==='home'?'Profile':data[id].title,()=>go(id))),create('i','page-indicator'));
-    if(data.temp.previews)track.querySelectorAll('.page-dot').forEach((btn,i)=>{
+    track.querySelectorAll('.page-dot').forEach((btn,i)=>{
       const id=ids[i];
       const tip=create('span','project-tip');
       const thumb=create('img');
@@ -277,7 +294,7 @@ export function createShowcase(site) {
     });
     ring?.cancel();
     ring=null;
-    if(data.temp.progress && data.autoplay){
+    if(data.autoplay){
       const indicator=track.querySelector('.page-indicator');
       indicator.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" pathLength="1"/></svg>';
       ring=indicator.querySelector('circle').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:30000,fill:'both'});
@@ -287,7 +304,7 @@ export function createShowcase(site) {
     rail.replaceChildren(track,pause);
     rail.hidden = pages.hidden = ids.length < 2;
     updatePause();
-    const path=data.temp.links && route();
+    const path=route();
     if(path && ids.includes(path[1]))go(path[1],Number(!!path[2]),true,'restore');
     else go(ids.includes(active)?active:'home',0,true);
   }
@@ -296,7 +313,7 @@ export function createShowcase(site) {
     document.addEventListener(name,schedule,{capture:true,passive:true});
   }
   function blocked() {
-    return !ids || ids.length===1 || document.querySelector('dialog[open]') || demo?.busy?.();
+    return !ids || ids.length===1 || document.querySelector('dialog[open]') || blackout.active() || demo?.busy?.();
   }
   function atEdge(dir) {
     return dir > 0 ? window.scrollY + innerHeight >= document.body.offsetHeight - 2 : window.scrollY <= 2;
@@ -339,11 +356,11 @@ export function createShowcase(site) {
     navigate(horizontal, Math.sign(horizontal ? dx : dy));
   },{passive:true});
   document.addEventListener('keydown',e=>{
-    if (active==='matte' && data?.temp.shortcut && !e.repeat && !e.defaultPrevented &&
+    if (active==='matte' && !e.repeat && !e.defaultPrevented &&
         e.ctrlKey && e.altKey && e.shiftKey && e.code==='KeyF' && !document.querySelector('dialog[open]')) {
       e.preventDefault();
-      if(page)demo?.blackout?.(!stage.querySelector('.blackout-layer.shown'));
-      else go('matte',1,false,'key');
+      if(blackout.active())blackout.close();
+      else blackout.show(demo?.blackFX?.());
       return;
     }
     if (blocked() || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
