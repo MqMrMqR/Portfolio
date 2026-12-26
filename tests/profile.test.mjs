@@ -166,7 +166,7 @@ test('Temp keeps only new options and ignores obsolete project switches', () => 
 
 test('carousel title effects are independent and older settings get project defaults', () => {
   const old=normalizeProjects({matte:{motion:'__proto__'},homeMotion:['float']});
-  assert.deepEqual([old.homeMotion,...old.order.map(id=>old[id].motion)],['braces','sheen','float','rise']);
+  assert.deepEqual([old.homeMotion,...old.order.map(id=>old[id].motion)],['braces','wave','float','focus']);
   const custom=normalizeProjects({homeMotion:'still',instagram:{motion:'fade'},calculator:{motion:'focus'},matte:{motion:'settle'}});
   assert.deepEqual([custom.homeMotion,...custom.order.map(id=>custom[id].motion)],['still','fade','focus','settle']);
   assert.deepEqual(normalizeProjects(custom,true),custom);
@@ -192,4 +192,43 @@ test('a ribbon graze only cuts the touched part until a stroke crosses the remai
   assert.ok(part.cuts[1].high<0);
   assert.equal(cutSilk(part,points,stroke(-17,3),1.05),undefined);
   assert.equal(cutSilk(part,points,stroke(3,32),1.1),section);
+});
+
+test('the former live preset migrates only once, retaining edits in the new editor', () => {
+  const old={instagram:{motion:'float'},calculator:{motion:'fade'},matte:{motion:'focus'}};
+  const next=normalizeProjects(old);
+  assert.deepEqual(next.order.map(id=>next[id].motion),['wave','float','focus']);
+  const edited=normalizeProjects({...next,...old},true);
+  assert.deepEqual(edited.order.map(id=>edited[id].motion),['float','fade','focus']);
+  assert.equal(normalizeProjects({calculator:{motion:'tilt'}}).calculator.motion,'tilt');
+});
+
+test('equation momentum depends on velocity, direction and contact point', () => {
+  function hit(y,duration){
+    const item={x:80,y:50,angle:0,phase:0,halfWidth:52,size:32,dx:0,dy:0};
+    const stroke=pointerStroke({x:0,y,time:0},{x:160,y,time:duration});
+    kickEquation(item,stroke,0);
+    return item;
+  }
+  const center=hit(50,40),lower=hit(60,40),upper=hit(40,40);
+  assert.ok(center.dx>hit(50,95).dx && center.dx<2200);
+  assert.ok(Math.abs(center.omega)<.001);
+  assert.ok(upper.omega>0 && lower.omega<0);
+  assert.equal(hit(76,25).dx,0);
+  const rotated={x:80,y:50,phase:0,angle:Math.PI/2,halfWidth:52,size:32,dx:0,dy:0};
+  kickEquation(rotated,pointerStroke({x:0,y:91,time:0},{x:160,y:91,time:40}),0);
+  assert.ok(rotated.dx>0 && rotated.omega<0);
+});
+
+test('a diagonal slice connects adjacent sections, but separated nicks and old cuts do not', () => {
+  const points=Array.from({length:35},(_,i)=>({x:(i-17)*5,y:0,nx:0,ny:40,spread:40,t:i/34,u:i/34}));
+  const swipe=(x,y,a,b)=>pointerStroke({x,y,time:0},{x:a,y:b,time:80});
+  const part={cuts:{},until:0};
+  assert.equal(cutSilk(part,points,swipe(-50,-50,0,0),1),undefined);
+  assert.ok(cutSilk(part,points,swipe(0,0,50,50),1.06));
+  part.cuts={};
+  assert.equal(cutSilk(part,points,swipe(-45,-50,-45,3),2),undefined);
+  assert.equal(cutSilk(part,points,swipe(45,50,45,-3),2.04),undefined);
+  assert.equal(cutSilk(part,points,swipe(-45,50,-45,-3),5),undefined);
+  assert.equal(cutSilk({cuts:{},until:0},points,swipe(-70,0,70,0),5),undefined);
 });

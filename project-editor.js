@@ -1,11 +1,14 @@
-import { mountTemp } from './temp.js?v=b72ab3b61249';
-import { fields, normalizeProjects, projects, titleMotions } from './projects.js?v=b72ab3b61249';
-import { cover, setTheme } from './showcase.js?v=b72ab3b61249';
+import { mountTemp } from './temp.js?v=f6201ddaeb35';
+import { bindTitleMotion } from './project-effects.js?v=f6201ddaeb35';
+import { motionVersion, fields, normalizeProjects, projects, titleMotions, projectTitleMotions } from './projects.js?v=f6201ddaeb35';
+import { cover, setTheme } from './showcase.js?v=f6201ddaeb35';
 
 export function projectEditor() {
   const list = document.querySelector('#project-fields');
   const autoplay = document.querySelector('#autoplay-projects');
   const surface = document.querySelector('#project-preview');
+  bindTitleMotion(surface);
+  bindTitleMotion(document.querySelector('#theme-preview'));
   const temp = mountTemp(document.querySelector('#temp-options'));
   const home = document.querySelector('#home-title-motion');
   function choices(select,items){
@@ -18,7 +21,7 @@ export function projectEditor() {
   home.addEventListener('input',previewHome);
   let active;
   function read() {
-    const data = { homeMotion:home.value, temp:temp.read(), autoplay: autoplay.checked, order: [] };
+    const data = { motionVersion, homeMotion:home.value, temp:temp.read(), autoplay: autoplay.checked, order: [] };
     for (const row of list.children) {
       const id = row.dataset.id;
       data.order.push(id);
@@ -85,7 +88,7 @@ export function projectEditor() {
     row.querySelector('[data-key=accent]').value=item.accent;
     row.insertAdjacentHTML('beforeend','<label>Title motion<select data-key="motion"></select></label>');
     const motion=row.querySelector('[data-key=motion]');
-    choices(motion,titleMotions);
+    choices(motion,projectTitleMotions);
     motion.value=item.motion;
     if (id==='matte') {
       row.insertAdjacentHTML('beforeend','<label>Cover image<select data-key="art">'+

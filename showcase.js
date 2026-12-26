@@ -1,7 +1,7 @@
-import { engagement, pointerEffects, cinematic } from './project-effects.js?v=b72ab3b61249';
-import { projects, normalizeProjects } from './projects.js?v=b72ab3b61249';
-import { blackoutControl } from './matte-demo.js?v=b72ab3b61249';
-import { renderDemo } from './project-demos.js?v=b72ab3b61249';
+import { engagement, pointerEffects, cinematic } from './project-effects.js?v=f6201ddaeb35';
+import { projects, normalizeProjects } from './projects.js?v=f6201ddaeb35';
+import { blackoutControl } from './matte-demo.js?v=f6201ddaeb35';
+import { renderDemo } from './project-demos.js?v=f6201ddaeb35';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {

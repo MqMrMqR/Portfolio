@@ -29,8 +29,8 @@
 .project-background { display:block; width:100%; height:100%; }
 .project-background[hidden] { display:none; }
 [data-project=instagram] .project-background {
-  width:50%; height:50%; transform:scale(2); transform-origin:top left;
-  filter:blur(.8px); opacity:.86;
+  width:75%; height:75%; transform:scale(1.333333); transform-origin:top left;
+  filter:blur(.95px); opacity:.86;
 }
 [data-project=instagram] .project-atmosphere {
   mask-image:radial-gradient(ellipse 35% 40% at 29% 51%,#0002 30%,#0009 68%,#000 100%),
@@ -120,7 +120,8 @@
 .lab-calculator .project-copy { padding-right:2cqw; }
 .lab-calculator .demo-controls { gap:.42rem; max-width:30rem; }
 .lab-calculator .demo-controls button:first-child { background:var(--project-accent); color:var(--action-ink); border-color:transparent; }
-.live-calculator { border:none; width:100%; max-width:26rem; height:clamp(28rem,calc(100svh - 2 * var(--frame) - 13rem),53rem); justify-self:center; }
+.live-calculator { position:absolute; inset:0; width:100%; height:100%; max-width:none; border:none; }
+.lab-calculator .machine { height:clamp(28rem,calc(100svh - 2 * var(--frame) - 13rem),53rem); }
 .lesson { min-height:3.8rem; display:flex; align-items:center; flex-wrap:wrap; gap:.7rem; font:600 clamp(.83rem,1cqw,1rem) var(--mono); }
 .lesson button,.lesson input { background:#ffffff7a; border:1px solid #1a40163d; color:inherit; padding:.42rem .65rem; border-radius:8px; }
 .lesson input { width:5rem; }
@@ -129,7 +130,7 @@
   .lab-calculator { gap:.15rem; padding-top:1rem; }
   .lab-calculator .project-description { margin:.6em 0; font-size:.84rem; }
   .lab-calculator .project-label { display:none; }
-  .lab-calculator .live-calculator { height:clamp(24rem,calc(100svh - 26rem),40rem); }
+  .lab-calculator .machine { height:clamp(24rem,calc(100svh - 26rem),40rem); }
   .lab-calculator .lesson { min-height:2.5rem; }
 }
 
@@ -222,8 +223,7 @@
 .machine iframe { display:block; pointer-events:none; }
 .open-calc { position:absolute; inset:0; padding:0; background:none; border:none; cursor:pointer; border-radius:2rem; }
 .lab-calculator.calc-cover .machine {
-  /* Keep the real keypad aligned to screen pixels at rest. */
-  width:min(100%,24rem);
+  transform:perspective(1500px) rotateY(-5deg) rotateX(3deg) rotateZ(4deg) scale(.94);
 }
 
 .lab-calculator:focus-visible .live-calculator { outline:0; }
@@ -329,7 +329,7 @@
   .lab-calculator .machine { max-width:95%; }
   .lab-calculator.calc-cover .project-label { display:flex; }
   .lab-calculator.calc-cover .machine { grid-row:1; }
-  .calc-cover .live-calculator { height:clamp(15rem,38svh,25rem); }
+  .lab-calculator.calc-cover .machine { height:clamp(15rem,38svh,25rem); }
   .lab-calculator.calc-cover { gap:.9rem; }
 }
 @media(max-width:43rem) {
@@ -341,7 +341,7 @@
 }
 
 @media(max-height:740px) and (max-width:400px) {
-  #project-slide .lab-calculator.calc-cover .live-calculator { height:35svh; }
+  #project-slide .lab-calculator.calc-cover .machine { height:35svh; }
 }
 @container(max-width:43rem) {
   .phone-lab .demo-controls { gap:.28rem; }
@@ -423,24 +423,79 @@
   #project-slide>.project-hero,#project-slide>.demo-slot { min-width:0; }
   .profile-home .profile-footer { padding-bottom:.55rem; }
 }
-@media (min-width:48.01rem){
-  .calc-cover .machine .live-calculator {
-    height:clamp(24rem,calc(88svh - 2 * var(--frame) - 10rem),47rem);
+/* Render a denser keypad before projecting the cover on standard-DPI displays. */
+@media (max-resolution:1.5dppx) {
+  .calc-cover .live-calculator {
+    width:200%; height:200%; transform-origin:0 0; transform:scale(.5);
+    will-change:transform; filter:contrast(1.055);
   }
 }
 @media(prefers-reduced-motion:no-preference) {
   [data-title-motion=rise] :is(.project-title,.profile-title),.profile-title[data-title-motion=rise] {
     animation:title-rise .68s cubic-bezier(.18,.78,.23,1) both;
   }
-  [data-title-motion=float] :is(.project-title,.profile-title),.profile-title[data-title-motion=float] {
+  [data-title-motion=drift] :is(.project-title,.profile-title),.profile-title[data-title-motion=drift] {
     animation:title-float 5.8s ease-in-out infinite;
   }
   [data-title-motion=sheen] :is(.project-title,.profile-title),.profile-title[data-title-motion=sheen] {
     animation:title-sheen 6.8s ease-in-out infinite;
   }
-  [data-title-motion=sheen] .project-title span { animation:ink 7.4s ease-in-out infinite alternate; }
+  /* Keep controls still while the label, title and description move at different depths. */
+  [data-title-motion=float] .project-label { --depth:-8px; }
+  [data-title-motion=float] .project-description { --depth:6px; }
+  [data-title-motion=float] :is(.project-label,.project-title,.profile-title,.project-description),
+  .profile-title[data-title-motion=float] {
+    transform:translate(calc(var(--tx,0)*var(--depth,15px)),calc(var(--ty,0)*var(--depth,15px)));
+    transition:transform .78s cubic-bezier(.2,.76,.26,1);
+  }
+  [data-title-motion=tilt] :is(.project-title,.profile-title),.profile-title[data-title-motion=tilt] {
+    transform:perspective(950px) rotateX(calc(var(--ty,0)*-18deg)) rotateY(calc(var(--tx,0)*23deg));
+    transition:transform .42s cubic-bezier(.16,.84,.24,1);
+  }
+  [data-title-motion=sheen] .project-title {
+    background:linear-gradient(108deg,var(--project-ink) calc(var(--spot-x,-300px) - 1em),
+      var(--project-accent) var(--spot-x,-300px),var(--project-ink) calc(var(--spot-x,-300px) + 1em));
+    background-clip:text; color:transparent; text-shadow:none;
+  }
+  [data-title-motion=wave] .project-title { position:relative; }
+  .wave-letter {
+    font:inherit; position:relative; top:calc(-.18em * var(--crest,0));
+    color:color-mix(in srgb,var(--project-accent) calc(100% * var(--crest,0)),var(--project-ink));
+    transition:top .32s cubic-bezier(.18,1.42,.35,1),color .2s ease-out;
+  }
+  :is([data-title-motion=sheen],[data-title-motion=wave])[data-scene=instagram] .project-title span {
+    background-position:calc(46% + var(--tx,0)*108%) center;
+    transition:background-position .48s ease-out;
+  }
+  [data-title-motion=focus] .project-title {
+    background:radial-gradient(circle 1.18em at var(--spot-x,-300px) var(--spot-y,0px),
+      var(--project-accent) 2%,color-mix(in srgb,var(--project-accent) 60%,var(--project-ink)) 42%,var(--project-ink) 100%);
+    background-clip:text; color:transparent; text-shadow:none;
+  }
+  [data-title-motion=focus][data-scene=matte]:not(.project-demo) .project-title {
+    position:relative; width:fit-content; max-width:100%; padding-right:.09em;
+  }
+  [data-title-motion=focus][data-scene=matte]:not(.project-demo) .project-title::after {
+    content:""; pointer-events:none; position:absolute; top:.025em; bottom:-.035em; width:1em;
+    left:clamp(0px,calc(var(--spot-x,0px) - .5em),100% - 1em);
+    --corner:linear-gradient(var(--project-accent) 0 0);
+    background:var(--corner) top left / .16em 2px,var(--corner) top left / 2px .16em,
+      var(--corner) bottom right / .16em 2px,var(--corner) bottom right / 2px .16em;
+    background-repeat:no-repeat;
+    opacity:0; scale:1.28; transition:opacity .2s,scale .36s cubic-bezier(.23,.86,.24,1),left .15s ease-out;
+  }
+  [data-title-motion=focus][data-scene=matte]:not(.project-demo) .project-title:hover::after {
+    opacity:.86; scale:1;
+  }
+  [data-title-motion=focus] .project-title:hover {
+    filter:drop-shadow(0 .035em .12em color-mix(in srgb,var(--project-accent) 26%,transparent));
+  }
+  [data-title-motion=sheen] .profile-title,.profile-title[data-title-motion=sheen],
+  [data-title-motion=focus] .profile-title,.profile-title[data-title-motion=focus] {
+    filter:drop-shadow(calc(var(--tx,0)*12px) calc(var(--ty,0)*12px) .12em color-mix(in srgb,var(--name-alias,#b48bef) 25%,transparent));
+  }
   [data-title-motion=focus] :is(.project-title,.profile-title),.profile-title[data-title-motion=focus] {
-    animation:title-focus .64s ease-out both;
+    animation:title-focus .64s ease-out backwards; transition:filter .32s ease;
   }
   [data-title-motion=settle] :is(.project-title,.profile-title),.profile-title[data-title-motion=settle] {
     transform-origin:left center; animation:title-settle .66s cubic-bezier(.22,.8,.28,1) both;
@@ -452,7 +507,6 @@
 @keyframes title-rise { from {opacity:0; translate:0 9px} to {opacity:1; translate:0 0} }
 @keyframes title-float { 0%,100% {translate:0 0} 50% {translate:0 -3px} }
 @keyframes title-sheen { 0%,65%,100% {filter:none} 81% {filter:brightness(1.14)} }
-@keyframes ink { from {background-position:0% center} to {background-position:100% center} }
 @keyframes title-focus { from {opacity:.2;filter:blur(3px)} to {opacity:1;filter:none} }
 @keyframes title-settle { from {opacity:0;scale:.968} to {opacity:1;scale:1} }
 @keyframes title-fade { from {opacity:0} to {opacity:1} }

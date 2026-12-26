@@ -1,4 +1,4 @@
-import { tempSettings } from './temp.js?v=b72ab3b61249';
+import { tempSettings } from './temp.js?v=f6201ddaeb35';
 const base = 'https://github.com/MqMrMqR/';
 export const projects = {
   instagram: {
@@ -23,18 +23,23 @@ export const projects = {
     note: 'Windows x64 · MSI installer'
   }
 };
+export const motionVersion=2;
 export const titleMotions={
-  still:'Still', rise:'Soft rise', float:'Gentle float', sheen:'Light sweep',
-  focus:'Soft focus', settle:'Settle', fade:'Fade in'
+  still:'Still', rise:'Soft rise', float:'Pointer float', tilt:'Pointer tilt', drift:'Gentle drift', sheen:'Light sweep',
+  focus:'Focus light', settle:'Settle', fade:'Fade in'
 };
-const defaultMotion={instagram:'sheen',calculator:'float',matte:'rise'};
+export const projectTitleMotions={...titleMotions,wave:'Silk wave'};
+const defaultMotion={instagram:'wave',calculator:'float',matte:'focus'};
 export const fields = {
   title: ['Project name',36], label: ['Platform & technology',52], description: ['Description',220],
   action: ['Button text',32], href: ['Destination URL',400], source: ['GitHub URL',400], note: ['Link caption',90]
 };
 
 export function normalizeProjects(raw, strict = false) {
-  const result = { order: [], temp:tempSettings(raw?.temp), autoplay: raw?.autoplay !== false };
+  // Upgrade the old live preset once. Explicit choices in the new editor always win.
+  const oldPreset=raw?.motionVersion==null && raw?.instagram?.motion==='float' &&
+    raw?.calculator?.motion==='fade' && raw?.matte?.motion==='focus';
+  const result = { motionVersion, order: [], temp:tempSettings(raw?.temp), autoplay: raw?.autoplay !== false };
   result.homeMotion = typeof raw?.homeMotion !== 'string' || !Object.hasOwn(titleMotions,raw?.homeMotion)
     ? 'braces' : raw.homeMotion;
   for (const id of [...(Array.isArray(raw?.order) ? raw.order : []), ...Object.keys(projects)]) {
@@ -43,7 +48,7 @@ export function normalizeProjects(raw, strict = false) {
     const item = raw?.[id];
     const defaults = projects[id];
     const record = result[id] = {
-      motion: typeof item?.motion==='string' && Object.hasOwn(titleMotions,item.motion) ? item.motion : defaultMotion[id],
+      motion: !oldPreset && typeof item?.motion==='string' && Object.hasOwn(projectTitleMotions,item.motion) ? item.motion : defaultMotion[id],
       enabled: item?.enabled !== false,
       accent: typeof item?.accent === 'string' && /^#[a-f0-9]{6}$/i.test(item?.accent) ? item.accent : defaults.accent,
       art: id === 'matte' && item?.art === 'Matte.webp' ? item.art : defaults.art

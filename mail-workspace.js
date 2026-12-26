@@ -1,4 +1,4 @@
-import { decorate } from './ui-icons.js?v=b72ab3b61249';
+import { decorate } from './ui-icons.js?v=f6201ddaeb35';
 
 const $ = selector => document.querySelector(selector);
 function setting(name, value) {

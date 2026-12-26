@@ -13,7 +13,7 @@ export function cursorTrail(surface, canvas) {
   let bounds;
   let frame = 0;
   const points = [];
-  const silk=[{delay:0,offset:0,width:3.4}];
+  const silk=[{delay:0,offset:0,width:2.05}];
   const onSilk=()=>surface.dataset.project==='instagram';
   const enabled = () => motion.matches && appearance?.trail &&
     (!surface.dataset.project || onSilk());
@@ -76,12 +76,12 @@ export function cursorTrail(surface, canvas) {
         const endY = i === end ? y : (lastY + y) * .5;
         if(single){
           const t=point.distance/(latest.distance||1);
-          context.strokeStyle='hsl('+(272+t*122)+' 98% 67%)';
+          context.strokeStyle='hsl('+(274+t*106)+' 57% 72%)';
         }
         context.beginPath();
         context.moveTo(startX, startY);
         context.quadraticCurveTo(lastX, lastY, endX, endY);
-        context.globalAlpha = fade * fraction ** 1.15 * (strand.delay ? .72 : .94);
+        context.globalAlpha = fade * fraction ** 1.15 * (single ? .59 : strand.delay ? .72 : .94);
         context.lineWidth = strand.width * (.34 + .66 * fraction);
         context.stroke();
         startX = endX;

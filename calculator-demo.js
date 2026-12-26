@@ -197,7 +197,9 @@ export function calculatorDemo(hero,cover,schedule,open) {
   machine.append(screen,overlay,touchPad);
   hero.append(machine);
   function present(inDemo,animate){
-    const oldHeight=animate?machine.offsetHeight:0;
+    const moving=animate&&!prevent.matches;
+    const before=moving?getComputedStyle(machine).transform:null;
+    const oldHeight=moving?machine.offsetHeight:0;
     active=inDemo;
     lesson.hidden=!inDemo;
     front.hidden=inDemo;
@@ -206,11 +208,14 @@ export function calculatorDemo(hero,cover,schedule,open) {
     screen.inert=!inDemo;
     overlay.hidden=inDemo;
     touchPad.hidden=!inDemo;
-    if(animate&&!prevent.matches){
+    if(moving){
       const copy=inDemo?lesson:front;
       const scale=oldHeight/machine.offsetHeight;
-      if(Number.isFinite(scale) && scale>0)machine.animate([{transform:'scale('+scale+')'},{transform:'none'}],
-        {duration:380,easing:'cubic-bezier(.21,.82,.25,1)'});
+      if(Number.isFinite(scale) && scale>0){
+        const from=(before==='none'?'':before)+' scale('+scale+')';
+        machine.animate([{transform:from},{transform:getComputedStyle(machine).transform}],
+          {duration:440,easing:'cubic-bezier(.21,.82,.25,1)'});
+      }
       copy.animate([{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:330,easing:'ease-out'});
     }
   }

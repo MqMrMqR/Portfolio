@@ -1,10 +1,10 @@
-import { workspace, conversation, bindSwipe, gallery } from './mail-workspace.js?v=b72ab3b61249';
-import { decorate } from './ui-icons.js?v=b72ab3b61249';
-import { request as ownerRequest } from './connect.js?v=b72ab3b61249';
-import { attachmentImageType, renderMessageBody } from './mail-format.js?v=b72ab3b61249';
-import { richComposer } from './mail-compose.js?v=b72ab3b61249';
-import { openDrafts } from './mail-drafts.js?v=b72ab3b61249';
-import { gmailMailQuery, hasMailSearch, matchesMailSearch, parseMailSearch } from './mail-search.js?v=b72ab3b61249';
+import { workspace, conversation, bindSwipe, gallery } from './mail-workspace.js?v=f6201ddaeb35';
+import { decorate } from './ui-icons.js?v=f6201ddaeb35';
+import { request as ownerRequest } from './connect.js?v=f6201ddaeb35';
+import { attachmentImageType, renderMessageBody } from './mail-format.js?v=f6201ddaeb35';
+import { richComposer } from './mail-compose.js?v=f6201ddaeb35';
+import { openDrafts } from './mail-drafts.js?v=f6201ddaeb35';
+import { gmailMailQuery, hasMailSearch, matchesMailSearch, parseMailSearch } from './mail-search.js?v=f6201ddaeb35';
 
 /* Gmail tokens stay in memory and never pass through the site backend. */
 export function initializeInbox(siteBackend) {

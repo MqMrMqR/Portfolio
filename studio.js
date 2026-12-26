@@ -1,7 +1,7 @@
-import { mailUsage } from './mail-usage.js?v=b72ab3b61249';
-import { enter } from './page-motion.js?v=b72ab3b61249';
-import { decorate } from './ui-icons.js?v=b72ab3b61249';
-import { request } from './connect.js?v=b72ab3b61249';
+import { mailUsage } from './mail-usage.js?v=f6201ddaeb35';
+import { enter } from './page-motion.js?v=f6201ddaeb35';
+import { decorate } from './ui-icons.js?v=f6201ddaeb35';
+import { request } from './connect.js?v=f6201ddaeb35';
 
 const sections = { overview:'Overview', appearance:'Appearance', social:'Social accounts', projects:'Projects', temp:'Temp',
   analytics:'Analytics', mailbox:'Mail usage', files:'Connect', activity:'Activity log', operations:'Service status', security:'Security' };
