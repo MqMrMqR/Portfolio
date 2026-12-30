@@ -1,4 +1,4 @@
-import { projectBackground } from './project-background.js?v=88f4d7664c74';
+import { projectBackground } from './project-background.js?v=5b935ffc7956';
 
 export function engagement() {
   let active, start, elapsed=0, seenDemo=false;
@@ -214,7 +214,7 @@ export function pointerEffects(site) {
       const x=latest.clientX-area.left,y=latest.clientY-area.top;
       for(const e of samples)background.point(e.clientX-area.left,e.clientY-area.top,e.timeStamp);
       samples.length=0;
-      art??=site.querySelector(':is(.phone-pair,.key-visual,.calc-cover .machine):not(.slide-exit *):not([hidden] *)');
+      art??=site.querySelector(':is(.phone-pair,.key-visual,.vellayer-art,.calc-cover .machine):not(.slide-exit *):not([hidden] *)');
       if(art?.classList.contains('machine')){
         // Use the fixed grid cell, never the moving calculator, as the reference.
         const rect=art.parentElement.getBoundingClientRect();
@@ -258,7 +258,7 @@ export function pointerEffects(site) {
 // tracking during entry. A late image starts its own reveal only once decoded.
 export function presentArtwork(node){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const parts=node.querySelectorAll('.phone-pair img,.key-visual,.machine,.screen-dock,.matte-display');
+  const parts=node.querySelectorAll('.phone-pair img,.key-visual,.vellayer-art,.machine,.screen-dock,.matte-display');
   parts.forEach((part,index)=>{
     const phone=part.matches('.phone-pair img');
     const rise=phone?(index?22:14):14;

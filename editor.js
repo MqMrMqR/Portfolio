@@ -1,18 +1,18 @@
-import { titleIntro } from './project-effects.js?v=88f4d7664c74';
-import { enter, saveMotion } from './page-motion.js?v=88f4d7664c74';
-import { createStudio } from './studio.js?v=88f4d7664c74';
-import { isLocalPreview } from './preview-mode.js?v=88f4d7664c74';
-import { manageTraffic } from './traffic.js?v=88f4d7664c74';
-import { manageConnect } from './connect-admin.js?v=88f4d7664c74';
-import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=88f4d7664c74';
-import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=88f4d7664c74';
-import { manageDevices } from './device-client.js?v=88f4d7664c74';
-import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=88f4d7664c74';
-import { bindProfileDetails } from './profile-details.js?v=88f4d7664c74';
-import { cursorTrail } from './cursor-trail.js?v=88f4d7664c74';
-import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=88f4d7664c74';
+import { titleIntro } from './project-effects.js?v=5b935ffc7956';
+import { enter, saveMotion } from './page-motion.js?v=5b935ffc7956';
+import { createStudio } from './studio.js?v=5b935ffc7956';
+import { isLocalPreview } from './preview-mode.js?v=5b935ffc7956';
+import { manageTraffic } from './traffic.js?v=5b935ffc7956';
+import { manageConnect } from './connect-admin.js?v=5b935ffc7956';
+import { isOwner, lockOwner, onLocalLock, verifiedOwnerClient } from './mail-access.js?v=5b935ffc7956';
+import { loadProfileRecord, platforms, profileChangeKey, saveProfile } from './profile-content.js?v=5b935ffc7956';
+import { manageDevices } from './device-client.js?v=5b935ffc7956';
+import { appearanceLimits, applyAppearance, colorGroups, normalizeAppearance, renderTitle, socialColorLabels } from './profile-appearance.js?v=5b935ffc7956';
+import { bindProfileDetails } from './profile-details.js?v=5b935ffc7956';
+import { cursorTrail } from './cursor-trail.js?v=5b935ffc7956';
+import { presetPalette, presetTextKeys, themePresets } from './profile-themes.js?v=5b935ffc7956';
 
-import { projectEditor } from './project-editor.js?v=88f4d7664c74';
+import { projectEditor } from './project-editor.js?v=5b935ffc7956';
 
 const $ = selector => document.querySelector(selector);
 const form = $('#profile-editor');

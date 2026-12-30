@@ -1,11 +1,11 @@
-import { titleIntro } from './project-effects.js?v=88f4d7664c74';
-import { enter, saveMotion } from './page-motion.js?v=88f4d7664c74';
-import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=88f4d7664c74';
-import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=88f4d7664c74';
-import { bindProfileDetails } from './profile-details.js?v=88f4d7664c74';
-import { cursorTrail } from './cursor-trail.js?v=88f4d7664c74';
+import { titleIntro } from './project-effects.js?v=5b935ffc7956';
+import { enter, saveMotion } from './page-motion.js?v=5b935ffc7956';
+import { loadProfileRecord, platforms, profileChangeKey, validateProfile } from './profile-content.js?v=5b935ffc7956';
+import { applyAppearance, normalizeAppearance, renderTitle, titleText } from './profile-appearance.js?v=5b935ffc7956';
+import { bindProfileDetails } from './profile-details.js?v=5b935ffc7956';
+import { cursorTrail } from './cursor-trail.js?v=5b935ffc7956';
 
-import { createShowcase } from './showcase.js?v=88f4d7664c74';
+import { createShowcase } from './showcase.js?v=5b935ffc7956';
 
 const site = document.querySelector('.profile-home');
 function track(platform,action) {

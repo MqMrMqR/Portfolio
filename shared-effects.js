@@ -1,9 +1,9 @@
-import { bindPointer } from './profile-details.js?v=88f4d7664c74';
-import { cursorTrail } from './cursor-trail.js?v=88f4d7664c74';
-import { normalizeAppearance } from './profile-appearance.js?v=88f4d7664c74';
-import { isLocalPreview } from './preview-mode.js?v=88f4d7664c74';
-import { url, publishableKey } from './mail-access.js?v=88f4d7664c74';
-import { saveMotion } from './page-motion.js?v=88f4d7664c74';
+import { bindPointer } from './profile-details.js?v=5b935ffc7956';
+import { cursorTrail } from './cursor-trail.js?v=5b935ffc7956';
+import { normalizeAppearance } from './profile-appearance.js?v=5b935ffc7956';
+import { isLocalPreview } from './preview-mode.js?v=5b935ffc7956';
+import { url, publishableKey } from './mail-access.js?v=5b935ffc7956';
+import { saveMotion } from './page-motion.js?v=5b935ffc7956';
 
 export function sharedEffects(surface, magnetic) {
   bindPointer(surface,{magnetic});

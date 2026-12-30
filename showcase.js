@@ -1,7 +1,7 @@
-import { engagement, pointerEffects, cinematic, titleIntro, presentArtwork } from './project-effects.js?v=88f4d7664c74';
-import { projects, normalizeProjects } from './projects.js?v=88f4d7664c74';
-import { blackoutControl } from './matte-demo.js?v=88f4d7664c74';
-import { renderDemo } from './project-demos.js?v=88f4d7664c74';
+import { engagement, pointerEffects, cinematic, titleIntro, presentArtwork } from './project-effects.js?v=5b935ffc7956';
+import { normalizeProjects, matteOrigin, vellayerArt, projectHash, projectRoute, projectTopics } from './projects.js?v=5b935ffc7956';
+import { blackoutControl } from './matte-demo.js?v=5b935ffc7956';
+import { renderDemo } from './project-demos.js?v=5b935ffc7956';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 function create(tag, className, text) {
@@ -18,15 +18,16 @@ function control(label, className, run) {
   return button;
 }
 
-export function cover(id, item, copyOnly=false) {
+export function cover(id, item, copyOnly=false, origin=false) {
+  const vellayer=id==='matte'&&!origin;
   const hero = create('article','project-hero');
-  hero.dataset.scene=id;
+  hero.dataset.scene=vellayer?'vellayer':id;
   hero.dataset.titleMotion=item.motion;
   const copy = create('div','project-copy');
   const label = create('p','project-label',item.label);
   const icon = create('img','project-icon');
   icon.alt = '';
-  icon.src = id === 'instagram' ? 'profiles/logos/instagram.svg' : 'projects/'+id+'.svg';
+  icon.src = vellayer ? 'projects/vellayer-icon.png' : id === 'instagram' ? 'profiles/logos/instagram.svg' : 'projects/'+id+'.svg';
   label.prepend(icon);
   const title = create('h2','project-title');
   const split = item.title.lastIndexOf(' ');
@@ -44,6 +45,23 @@ export function cover(id, item, copyOnly=false) {
     actions.append(link);
   }
   copy.append(label,title,desc,actions,create('small','project-note',item.note));
+  if(vellayer){
+    const shortcuts=create('div','vellayer-tools');
+    for(const [page,text] of [[3,'Draw with Nib'],[1,'Explore Matte']]){
+      const link=create('a','',text);
+      link.href=projectHash(id,page);
+      shortcuts.append(link);
+    }
+    copy.append(shortcuts);
+    const art=create('div','vellayer-art');
+    const banner=create('img');
+    banner.alt='A pen drawing on a stack of transparent desktop layers';
+    banner.src='projects/'+vellayerArt;
+    banner.draggable=false;
+    art.append(banner);
+    hero.append(copy,art);
+    return hero;
+  }
   if(copyOnly){hero.append(copy);return hero;}
   if(id==='instagram') {
     const phones=control('View original app screens','phone-pair',null);
@@ -71,14 +89,14 @@ export function cover(id, item, copyOnly=false) {
   return hero;
 }
 
-export function setTheme(el, id, item) {
+export function setTheme(el, id, item, scene=id==='matte'?'vellayer':id) {
   if (!item) {
     delete el.dataset.project;
     el.style.removeProperty('--project-accent');
     el.style.removeProperty('--action-ink');
     return;
   }
-  el.dataset.project = id;
+  el.dataset.project = scene;
   el.style.setProperty('--project-accent',item.accent);
   const channel = item.accent.slice(1).match(/../g).map(c=>Math.pow(parseInt(c,16)/255,2.2));
   el.style.setProperty('--action-ink',channel[0]*.213+channel[1]*.715+channel[2]*.072 > .19 ? '#100f11' : '#fff');
@@ -158,20 +176,20 @@ export function createShowcase(site,onHome) {
   const blackout=blackoutControl(site,schedule);
   const effects=pointerEffects(site);
   const cache=new Map();
-  const route=()=>location.hash.match(/^#(instagram|calculator|matte)(\/demo)?$/);
+  const route=()=>projectRoute(location.hash);
   function address(replace) {
     if(location.hash && !route())return;
-    const hash=active==='home'?'':'#'+active+(page?'/demo':'');
+    const hash=active==='home'?'':projectHash(active,page);
     if (location.hash!==hash) history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search+hash);
   }
   function restore(){
     if(!data)return;
     const path=route();
-    if (path && ids.includes(path[1])) go(path[1],Number(!!path[2]),false,'restore');
+    if (path && ids.includes(path[0])) go(...path,false,'restore');
     else if (!location.hash) go('home',0,false,'restore');
   }
   window.addEventListener('hashchange',restore);
-  window.addEventListener('pageshow',e=>{if(e.persisted){metrics.visit(active,page);schedule();}});
+  window.addEventListener('pageshow',e=>{if(e.persisted){metrics.visit(active,!!demo && !!page);schedule();}});
   function trackLink(e) {
     const link=e.target.closest('.project-links a');
     if(link && !e.defaultPrevented && e.button===(e.type==='click'?0:1))metrics.hit(link.matches('.project-source')?'github':'open');
@@ -180,7 +198,7 @@ export function createShowcase(site,onHome) {
   stage.addEventListener('auxclick',trackLink);
   function demoFor(id){
     if(cache.has(id))return cache.get(id);
-    const item=data[id];
+    const item=id==='nib'?data.matte:id==='matte'?{...data.matte,title:'Matte'}:data[id];
     const slot=create('div','demo-slot');
     slot.hidden=id!==active;
     panel.append(slot);
@@ -200,7 +218,7 @@ export function createShowcase(site,onHome) {
       if(!cache.has(id))demoFor(id).api.suspend();
       return;
     }
-    for(const file of id==='instagram'?['ios/home.webp','ios/inbox.webp']:[data[id].art]){
+    for(const file of id==='instagram'?['ios/home.webp','ios/inbox.webp']:[vellayerArt,'vellayer-icon.png',data[id].art]){
       if(images.has(file))continue;
       const img=new Image();
       images.set(file,img);
@@ -232,11 +250,11 @@ export function createShowcase(site,onHome) {
   function schedule() {
     clearTimeout(timer);
     if (ring) {ring.pause();ring.currentTime=0;}
-    if (!canRotate() || document.hidden || document.querySelector('dialog[open]') || blackout.active() || demo?.busy?.()) return;
+    if (!canRotate() || document.hidden || document.querySelector('dialog[open]') || blackout.active() || demo?.busy?.() || demo?.hasInk?.()) return;
     ring?.play();
     timer = setTimeout(() => {
       if (document.querySelector('dialog[open]') || stage.matches(':focus-within') && stage.querySelector(':focus-visible') ||
-          document.getSelection()?.toString() || blackout.active() || demo?.busy?.()) return schedule();
+          document.getSelection()?.toString() || blackout.active() || demo?.busy?.() || demo?.hasInk?.()) return schedule();
       move(1,'auto');
     },30000);
   }
@@ -265,15 +283,15 @@ export function createShowcase(site,onHome) {
       pages.append(more);
       return;
     }
-    const topics = ['Overview',projects[id].demo];
+    const topics = projectTopics(id);
     const track = create('div','page-track');
     track.append(...topics.map((name,i)=>dot(name,()=>go(id,i))),create('i','page-indicator'));
-    const action = control('','next-topic',()=>go(active,1-page));
+    const action = control('','next-topic',()=>navigate(true,1));
     pages.replaceChildren(track,action);
     {
       const link=control('Copy direct link','copy-project',async()=>{
         const target=new URL(location.pathname,location.origin);
-        target.hash=id+(page?'/demo':'');
+        target.hash=projectHash(id,page);
         try {
           await navigator.clipboard.writeText(target.href);
           link.classList.add('copied');
@@ -340,14 +358,21 @@ export function createShowcase(site,onHome) {
     if (id !== 'home') {
       select(pages.querySelector('.page-track'),page);
       const next = pages.querySelector('.next-topic');
-      next.textContent = page ? 'Overview' : projects[id].demo;
+      const topics=projectTopics(id);
+      next.textContent = topics[(page+1)%topics.length];
       next.setAttribute('aria-label',next.textContent);
-      next.classList.toggle('previous',!!page);
+      next.classList.toggle('previous',page===topics.length-1);
     }
     schedule();
     const home = id==='home';
-    const item = data[id];
-    setTheme(site,id,item);
+    const matteCover=id==='matte' && page===1;
+    const nib=id==='matte' && page===3;
+    const project=data[id];
+    const item=matteCover ? {...project,title:matteOrigin.title,description:matteOrigin.description,
+      label:matteOrigin.label,accent:matteOrigin.accent,action:'Get Vellayer',note:'Matte is now part of Vellayer.'}
+      : nib ? {...project,accent:'#ffda68'}
+      : id==='matte' && page===2 ? {...project,accent:matteOrigin.accent} : project;
+    setTheme(site,id,item,nib?'nib':page?id:undefined);
     effects.show(id);
     if(home&&changed)onHome?.();
     if(home)profile.hidden=false;
@@ -357,16 +382,16 @@ export function createShowcase(site,onHome) {
       panel.hidden=home;
     }
     panel.scrollTop=profile.scrollTop=0;
-    if (!home && (page || id==='calculator')) {
-      visible=demoFor(id);
+    if (!home && ((page && !matteCover) || id==='calculator')) {
+      visible=demoFor(nib?'nib':id);
       visible.slot.hidden=false;
       demo=visible.api;
       demo?.resume?.();
       demo?.present?.(!!page,changingMode);
     } else if(!home) {
-      const hero=cover(id,item);
+      const hero=cover(id,item,false,matteCover);
       const art=hero.querySelector('.key-visual');
-      if(id==='matte' && !art.matches('.laptop')){
+      if(matteCover && !art.matches('.laptop')){
         const key=control('Press Matte key for blackout','mechanical-key',()=>{
           key.classList.add('depressed');
           setTimeout(()=>key.classList.remove('depressed'),160);
@@ -375,7 +400,7 @@ export function createShowcase(site,onHome) {
         key.title='Try Blackout';
         art.append(key);
       }
-      if(id==='matte') {
+      if(matteCover) {
         const shortcut=create('small','matte-shortcut','Windows shortcut  ');
         for(const name of ['Ctrl','Alt','Shift','F']) shortcut.append(create('kbd','',name));
         hero.querySelector('.project-copy').append(shortcut);
@@ -384,8 +409,8 @@ export function createShowcase(site,onHome) {
       panel.prepend(hero);
     }
     current = home ? profile : visible?.slot || panel.firstElementChild;
-    status.textContent = home ? 'Profile' : item.title + (page ? ' · '+projects[id].demo : '');
-    metrics.visit(id,page);
+    status.textContent = home ? 'Profile' : project.title + (page ? ' · '+projectTopics(id)[page] : '');
+    metrics.visit(id,!!demo && !!page);
     if(animate)fading=cinematic(current,true);
     if(!home){
       titleIntro(current.querySelector('.project-copy:not([hidden]) .project-title'),item.intro,item.motion);
@@ -416,7 +441,7 @@ export function createShowcase(site,onHome) {
       if(id!=='home'){
         btn.addEventListener('pointerenter',()=>warm(id));
         btn.addEventListener('focus',()=>warm(id));
-        thumb.src='projects/'+data[id].art;
+        thumb.src='projects/'+(id==='matte'?vellayerArt:data[id].art);
         thumb.alt='';
         thumb.loading='lazy';
       }
@@ -437,7 +462,7 @@ export function createShowcase(site,onHome) {
     rail.hidden = pages.hidden = ids.length < 2;
     updatePause();
     const path=route();
-    if(path && ids.includes(path[1]))go(path[1],Number(!!path[2]),true,'restore');
+    if(path && ids.includes(path[0]))go(...path,true,'restore');
     else go(ids.includes(active)?active:'home',0,true);
   }
   reduce.addEventListener('change',()=>{ paused=reduce.matches; if (data) updatePause(); });
@@ -465,7 +490,10 @@ export function createShowcase(site,onHome) {
     return dir > 0 ? window.scrollY + innerHeight >= document.body.offsetHeight - 2 : window.scrollY <= 2;
   }
   function navigate(horizontal,dir) {
-    if (horizontal && active !== 'home') go(active,1-page);
+    if (horizontal && active !== 'home') {
+      const count=projectTopics(active).length;
+      go(active,(page+dir+count)%count);
+    }
     else move(dir);
   }
   let last = 0, distance = 0, latched = false, lastChange = -Infinity;
@@ -516,7 +544,7 @@ export function createShowcase(site,onHome) {
     navigate(horizontal, Math.sign(horizontal ? dx : dy));
   },{passive:false});
   document.addEventListener('keydown',e=>{
-    if (active==='matte' && !e.repeat && !e.defaultPrevented &&
+    if (active==='matte' && (page===1||page===2) && !e.repeat && !e.defaultPrevented &&
         e.ctrlKey && e.altKey && e.shiftKey && e.code==='KeyF' && !document.querySelector('dialog[open]')) {
       e.preventDefault();
       if(blackout.active())blackout.close();

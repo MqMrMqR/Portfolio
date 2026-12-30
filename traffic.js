@@ -1,5 +1,5 @@
-import { platforms } from './profile-content.js?v=88f4d7664c74';
-import { request } from './connect.js?v=88f4d7664c74';
+import { platforms } from './profile-content.js?v=5b935ffc7956';
+import { request } from './connect.js?v=5b935ffc7956';
 
 export function manageTraffic(owner) {
   const $ = selector => document.querySelector(selector);
@@ -53,7 +53,7 @@ export function manageTraffic(owner) {
       $('#project-summary').textContent='Project data unavailable.';
       return;
     }
-    const names={instagram:'Instagram replica',calculator:'MqR Calculator',matte:'Matte'};
+    const names={instagram:'Instagram replica',calculator:'MqR Calculator',matte:'Vellayer'};
     const totals=Object.keys(names).map(id=>{
       const get=action=>rows.find(r=>r.project===id && r.action===action);
       const count=action=>get(action)?.count||0;

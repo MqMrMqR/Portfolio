@@ -148,7 +148,7 @@ export function bindPointer(surface, { magnetic = true } = {}) {
   surface.addEventListener('pointerdown', event => {
     if (event.target.closest('.preview-surface') && !surface.matches('.preview-surface')) return;
     if (event.button!==0 || !event.isPrimary || !surface.closest('[data-effects~=ripple]') ||
-        event.target.closest('input,select,textarea,dialog,[contenteditable],.machine') ||
+        event.target.closest('input,select,textarea,dialog,[contenteditable],.machine,[data-ink]') ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dot = document.createElement('i');
     dot.className = 'click-wave';
@@ -189,7 +189,7 @@ export function bindPointer(surface, { magnetic = true } = {}) {
       button=null;
     };
     surface.addEventListener('pointermove',event=>{
-      const next=event.target.closest('.masthead-actions > *, .wordmark, .project-links a, .showcase button, .showcase .file-picker, .showcase select, .profile-copy');
+      const next=event.target.closest('.masthead-actions > *, .wordmark, .project-links a, .vellayer-tools a, .showcase button, .showcase .file-picker, .showcase select, .profile-copy');
       if(next!==button)clear();
       if(!next||!finePointer.matches||event.pointerType!=='mouse'||event.buttons||
           next.matches(':disabled, .demo-mask, .blackout-layer, .open-calc, .mechanical-key, .screen-zoom'))return;

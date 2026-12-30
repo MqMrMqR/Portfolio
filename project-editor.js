@@ -1,7 +1,7 @@
-import { mountTemp } from './temp.js?v=88f4d7664c74';
-import { bindTitleMotion, titleIntro } from './project-effects.js?v=88f4d7664c74';
-import { motionVersion, fields, normalizeProjects, projects, homeIntros, titleIntros, titleMotions, projectTitleMotions } from './projects.js?v=88f4d7664c74';
-import { cover, setTheme } from './showcase.js?v=88f4d7664c74';
+import { mountTemp } from './temp.js?v=5b935ffc7956';
+import { bindTitleMotion, titleIntro } from './project-effects.js?v=5b935ffc7956';
+import { motionVersion, fields, normalizeProjects, projects, homeIntros, titleIntros, titleMotions, projectTitleMotions } from './projects.js?v=5b935ffc7956';
+import { cover, setTheme } from './showcase.js?v=5b935ffc7956';
 
 export function projectEditor() {
   const list = document.querySelector('#project-fields');
@@ -98,7 +98,7 @@ export function projectEditor() {
     choices(entrance,titleIntros);
     entrance.value=item.intro;
     if (id==='matte') {
-      row.insertAdjacentHTML('beforeend','<label>Cover image<select data-key="art">'+
+      row.insertAdjacentHTML('beforeend','<label>Matte slide cover<select data-key="art">'+
         '<option value="Matte-Key.webp">Keyboard</option><option value="Matte.webp">Laptop</option></select></label>');
       row.querySelector('[data-key=art]').value=item.art;
     }

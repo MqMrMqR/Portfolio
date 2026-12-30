@@ -1,6 +1,6 @@
 import test from 'node:test';
 import {pointerStroke,cutSilk,kickEquation} from '../project-background.js';
-import {normalizeProjects, projects} from '../projects.js';
+import {normalizeProjects, projects, matteOrigin, projectHash, projectRoute, projectTopics} from '../projects.js';
 import assert from 'node:assert/strict';
 import { normalizeAppearance, titleText } from '../profile-appearance.js';
 import { presetPalette, presetTextKeys, themePresets } from '../profile-themes.js';
@@ -259,4 +259,31 @@ test('a stroke across all visible silk can end at the bottom edge', () => {
   const cut=h=>cutSilk({cuts:{},until:0},[{},section,{}],stroke,1,600,h);
   assert.equal(cut(400),section);
   assert.equal(cut(490),undefined);
+});
+
+test('Vellayer upgrades stock Matte settings while keeping the same analytics key and owner choices',()=>{
+  const saved=normalizeProjects({order:['matte'], matte:{...matteOrigin,art:'Matte.webp',motion:'wave',enabled:false}},true);
+  assert.equal(saved.order[0],'matte');
+  assert.equal(saved.matte.title,'Vellayer');
+  assert.equal(saved.matte.art,'Matte.webp');
+  assert.equal(saved.matte.motion,'wave');
+  assert.equal(saved.matte.enabled,false);
+  assert.equal(saved.matte.source,'https://github.com/MqMrMqR/Vellayer');
+  assert.match(saved.matte.href,/Vellayer-Setup-x64.msi$/);
+  assert.equal(saved.matte.description,projects.matte.description);
+  const custom=normalizeProjects({matte:{...matteOrigin,description:'Personal copy',accent:'#abcdef'}},true);
+  assert.equal(custom.matte.description,'Personal copy');
+  assert.equal(custom.matte.accent,'#abcdef');
+  assert.deepEqual(normalizeProjects(custom,true),custom);
+});
+
+test('all slide links round-trip, including the old Matte entry points',()=>{
+  for(const id of Object.keys(projects)){
+    projectTopics(id).forEach((_,page)=>assert.deepEqual(projectRoute(projectHash(id,page)),[id,page]));
+  }
+  assert.equal(projectHash('matte',0),'#vellayer');
+  assert.deepEqual(projectRoute('#vellayer/nib'),['matte',3]);
+  assert.deepEqual(projectRoute('#matte'),projectRoute('#vellayer/matte'));
+  assert.deepEqual(projectRoute('#matte/demo'),projectRoute('#vellayer/masks'));
+  assert.equal(projectRoute('#vellayer/unknown'),undefined);
 });
