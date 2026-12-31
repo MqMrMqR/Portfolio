@@ -7,7 +7,7 @@ function register(appId, platform, repo, requiredFiles) {
   feeds.set(path, {appId, platform, repo, requiredFiles});
 }
 
-// Matte and Nib are tools inside Vellayer and ship on its release cycle.
+// Matte, Nib and Present are tools inside Vellayer and ship on its release cycle.
 register('vellayer', 'windows-x64', 'MqMrMqR/Vellayer', [
   'Vellayer-Setup-x64.msi', 'Vellayer-Portable-x64.zip', 'Vellayer.exe'
 ]);
@@ -40,9 +40,8 @@ function documentFor({appId,platform,repo}, tag) {
 // Public release links remain usable when the shared REST quota is exhausted.
 // Only inspect redirects from the configured repository. Never fetch, store
 // or return a signed asset URL. Fail closed if GitHub changes this convention.
-async function releaseLinks(feed) {
+async function releaseLinks(feed, signal) {
   const root = 'https://github.com/' + feed.repo + '/releases/';
-  const signal = AbortSignal.timeout(4500);
   async function locationAt(path) {
     const response = await fetch(root + path, {
       method:'HEAD', redirect:'manual', signal, headers:{'User-Agent':'MqMr-Updates/1.0'}
@@ -61,19 +60,28 @@ async function releaseLinks(feed) {
 }
 
 async function latest(feed) {
+  // One budget for every upstream call, including quota fallback. The desktop
+  // client has eight seconds for the full round trip and reading the body.
+  const signal = AbortSignal.timeout(6000);
   const response = await fetch('https://api.github.com/repos/' + feed.repo + '/releases/latest', {
-    redirect:'manual', signal:AbortSignal.timeout(5000),
+    redirect:'manual', signal,
     headers:{'Accept':'application/vnd.github+json', 'User-Agent':'MqMr-Updates/1.0'}
   });
   const limited = response.status === 429 || response.status === 403;
   let data;
   if (limited) {
     await response.body?.cancel();
-    data = await releaseLinks(feed);
+    data = await releaseLinks(feed, signal);
   } else if (response.status === 200) {
     data = manifest(feed, await response.json());
   }
   if (!data) throw new Error(limited ? 'links' : response.status===200 ? 'incomplete' : 'upstream');
+  // Verify the exact public destination before announcing it. Do not forward
+  // the visitor's headers or follow redirects to a different release.
+  const page = await fetch(data.releaseUrl, {
+    method:'HEAD', redirect:'manual', signal, headers:{'User-Agent':'MqMr-Updates/1.0'}
+  });
+  if (page.status !== 200) throw new Error('incomplete');
   const body = JSON.stringify(data);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
   const etag = '"' + Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('') + '"';
@@ -108,7 +116,7 @@ export async function updateFeed(request, url, ctx, hsts) {
   if (cache) {
     try { response = await cache.match(key); } catch { /* The cache is optional. */ }
   }
-  if (!response) {
+  if (!response?.headers.get('ETag')) {
     try {
       response = await latest(feed);
     } catch (error) {
@@ -122,7 +130,10 @@ export async function updateFeed(request, url, ctx, hsts) {
   // Keep the five-minute TTL inside the edge cache. The zone otherwise
   // extends the browser's max-age to four hours, even for a manual check.
   headers.set('Cache-Control','no-cache, must-revalidate');
-  const etag = headers.get('ETag');
+  // Compression can change a strong validator to a weak one at the edge.
+  // Use the same weak tag for every encoding and accept old strong tags.
+  const etag = headers.get('ETag').replace(/^W\//,'');
+  headers.set('ETag','W/' + etag);
   const match = request.headers.get('If-None-Match')?.split(',').some(part =>
     part.trim()==='*' || part.trim().replace(/^W\//,'')===etag);
   if (match) {

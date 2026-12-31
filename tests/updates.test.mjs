@@ -29,15 +29,21 @@ test('one Vellayer release page for all tools, with no upstream request identity
   let calls=0;
   globalThis.fetch=async (target,options)=>{
     calls++;
-    assert.equal(target,api);
     const req=new Request(target,options);
+    if(target===repo+'tag/v0.5.0'){
+      assert.equal(req.method,'HEAD');
+      assert.equal(req.redirect,'manual');
+      assert.deepEqual([...req.headers.keys()],['user-agent']);
+      return new Response(null);
+    }
+    assert.equal(target,api);
     assert.equal(req.method,'GET');
     assert.equal(req.redirect,'manual');
     assert.deepEqual([...req.headers.keys()],['accept','user-agent']);
     return Response.json(release());
   };
   const r=await get({headers:{cookie:'session=private',authorization:'Bearer private','user-agent':'private'}});
-  assert.equal(calls,1);
+  assert.equal(calls,2);
   assert.equal(r.status,200);
   assert.ok(!r.headers.has('set-cookie'));
   assert.match(r.headers.get('content-type'),/^application\/json/);
@@ -53,7 +59,7 @@ test('unknown apps, tools, platforms, query strings and writes never touch Pages
   let calls=0;
   globalThis.fetch=async()=>{calls++;return Response.json(release());};
   for(const target of [
-    url.replace('vellayer','nib'),url.replace('vellayer','matte'),url.replace('vellayer','unknown'),
+    url.replace('vellayer','nib'),url.replace('vellayer','matte'),url.replace('vellayer','present'),url.replace('vellayer','unknown'),
     url.replace('windows-x64','macos'),url.replace('stable','beta'),url.replace('v1','v2')
   ]) assert.equal((await get({},target)).status,404);
   assert.equal((await get({},url+'?id=test')).status,400);
@@ -74,7 +80,7 @@ test('reject drafts, prereleases, invalid tags and assets from other releases or
     globalThis.fetch=async()=>Response.json(data);
     assert.equal((await get()).status,503);
   }
-  for(const tag of ['v0.6.0-beta.1','v01.0.1','v5.0','v1.0.0/..','main']){
+  for(const tag of ['v0.6.0-beta.1','v01.0.1','v0.00.1','v0.1.00','v1.2.3+win','v5.0','v1.0.0/..','main']){
     globalThis.fetch=async()=>Response.json(release(tag));
     assert.equal((await get()).status,503);
   }
@@ -106,17 +112,26 @@ test('HEAD, GET and conditional requests share a full cached document and a new 
     },
     async put(_,res){stored=res;}
   }};
-  globalThis.fetch=async()=>Response.json(release(++calls===1?'v0.5.0':'v0.10.0'));
+  globalThis.fetch=async target=>target===api
+    ? Response.json(release(++calls===1?'v0.5.0':'v0.10.0'))
+    : new Response(null);
   const head=await get({method:'HEAD'},url,ctx);
   await pending;
   assert.match(stored.headers.get('cache-control'),/max-age=300/);
   assert.match(head.headers.get('cache-control'),/no-cache/);
   const tag=head.headers.get('etag');
-  assert.ok(tag);
+  assert.match(tag,/^W\/"[0-9a-f]{64}"$/);
   assert.equal(head.status,200);
   assert.equal(await head.text(),'');
   assert.equal((await (await get()).json()).version,'0.5.0');
-  const opts={headers:{'if-none-match':'W/'+tag}};
+  const opts={headers:{'if-none-match':tag}};
+  for(const value of [tag.slice(2),'"other", '+tag,'*']){
+    const response=await get({headers:{'if-none-match':value}});
+    assert.equal(response.status,304);
+    assert.equal(response.headers.get('etag'),tag);
+  }
+  assert.equal((await get({headers:{'if-none-match':'"other"'}})).status,200);
+  stored.headers.set('etag',tag);
   const same=await get(opts);
   assert.equal(same.status,304);assert.equal(await same.text(),'');
   assert.equal(calls,1);
@@ -129,14 +144,16 @@ test('HEAD, GET and conditional requests share a full cached document and a new 
 
 test('if the API quota is exhausted, require a canonical public release and all three download redirects',async()=>{
   let tag='v0.10.0',missing=false;
-  const paths=[];
+  const paths=[], signals=[];
   globalThis.fetch=async (target,opts)=>{
+    signals.push(opts.signal);
     if(target===api)return new Response('Rate limited',{status:403});
     assert.equal(opts.method,'HEAD');
     assert.equal(opts.redirect,'manual');
     assert.ok(target.startsWith(repo));
     paths.push(target);
     if(target===repo+'latest')return Response.redirect(repo+'tag/'+tag,302);
+    if(target===repo+'tag/'+tag)return new Response(null);
     if(missing&&target.endsWith('.zip'))return new Response(null,{status:404});
     return Response.redirect('https://release-assets.githubusercontent.com/github-production-release-asset/123/456?temporary=1',302);
   };
@@ -145,11 +162,47 @@ test('if the API quota is exhausted, require a canonical public release and all 
   const data=await r.json();
   assert.equal(data.version,'0.10.0');
   assert.equal(data.releaseUrl,repo+'tag/v0.10.0');
-  assert.deepEqual(paths,[repo+'latest',...files.map(name=>repo+'download/'+tag+'/'+name)]);
+  assert.deepEqual(paths,[repo+'latest',...files.map(name=>repo+'download/'+tag+'/'+name),repo+'tag/'+tag]);
+  assert.ok(signals[0] instanceof AbortSignal);
+  assert.equal(new Set(signals).size,1);
   assert.ok(!JSON.stringify(data).includes('temporary'));
   missing=true;
   assert.equal((await get()).status,503);
   missing=false;
   tag='v0.11.0-preview';
   assert.equal((await get()).status,503);
+});
+
+test('an unpublished or redirected release page is never announced or cached',async()=>{
+  for(const status of [301,302,403,404,503]){
+    let writes=0;
+    globalThis.caches={default:{async match(){},async put(){writes++;}}};
+    globalThis.fetch=async target=>target===api
+      ? Response.json(release())
+      : new Response(null,{status});
+    const r=await get({},url,{waitUntil(){}});
+    assert.equal(r.status,503);
+    assert.equal(r.headers.get('retry-after'),'900');
+    assert.equal(writes,0);
+  }
+});
+
+test('the same release from REST and the public fallback produces identical bytes and validators',async()=>{
+  const data=release();
+  for(const limit of [403,429]){
+    let limited=false;
+    globalThis.fetch=async target=>{
+      if(target===api)return limited ? new Response(null,{status:limit}) : Response.json(data);
+      if(target===repo+'latest')return Response.redirect(data.html_url,302);
+      if(target===data.html_url)return new Response(null);
+      return Response.redirect('https://release-assets.githubusercontent.com/github-production-release-asset/123/456',302);
+    };
+    const primary=await get();
+    limited=true;
+    const fallback=await get();
+    assert.equal(primary.status,200);
+    assert.equal(fallback.status,200);
+    assert.equal(primary.headers.get('etag'),fallback.headers.get('etag'));
+    assert.equal(await primary.text(),await fallback.text());
+  }
 });
