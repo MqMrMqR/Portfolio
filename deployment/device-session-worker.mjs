@@ -1,3 +1,4 @@
+import { updateFeed, updatesPrefix } from './update-feeds.mjs';
 import { galleryVideo } from './gallery-video.mjs';
 
 const siteOrigin = 'https://mqmr.bio';
@@ -95,7 +96,7 @@ async function publicSite(request, url, assets) {
 }
 
 export default {
-  async fetch(request, env = {}) {
+  async fetch(request, env = {}, ctx) {
     const url = new URL(request.url);
     if (url.protocol === 'http:' && hosts.has(url.hostname)) {
       // Redirect navigation only. A credential POST over HTTP must never reach an upstream.
@@ -114,6 +115,9 @@ export default {
     }
     if (url.hostname === 'www.mqmr.bio' && ['GET','HEAD'].includes(request.method)) {
       return Response.redirect(siteOrigin + url.pathname + url.search, 308);
+    }
+    if (url.origin === siteOrigin && url.pathname.startsWith(updatesPrefix)) {
+      return updateFeed(request, url, ctx, hsts);
     }
     if (!url.pathname.startsWith(prefix)) {
       const upstream = await publicSite(request, url, env.ASSETS);
